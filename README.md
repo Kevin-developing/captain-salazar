@@ -5,10 +5,10 @@ A self-hosted AI chat interface powered by [Groq](https://groq.com) — Discord/
 
 ![UI Preview](https://img.shields.io/badge/UI-Discord%20Style-5865F2?style=flat-square) ![Groq](https://img.shields.io/badge/LLM-Groq-F55036?style=flat-square) ![Node](https://img.shields.io/badge/Server-Node.js-339933?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-<img src="https://github.com/user-attachments/assets/9a1f3d39-73c4-4233-aa2c-678c8b735095" width="100%" />
-<img src="https://github.com/user-attachments/assets/7efd3c9e-76f4-4e80-a43c-c0823b49200f" width="100%" />
-<img src="https://github.com/user-attachments/assets/0ad8e992-2283-4ac9-8f88-c4bf7d18544e" width="100%" />
-<img src="https://github.com/user-attachments/assets/538fb647-528f-451c-b22c-4b8025dddacc" width="100%" />
+<img width="1920" height="1007" alt="Screenshot (555)" src="https://github.com/user-attachments/assets/702664c0-b016-4e2d-a0ab-bcb02581b5b5" />
+<img width="1920" height="1042" alt="Screenshot (554)" src="https://github.com/user-attachments/assets/2082ff82-9828-4547-923a-aea5e5766242" />
+<img width="1920" height="1035" alt="Screenshot (553)" src="https://github.com/user-attachments/assets/42cb6c56-c3f3-4413-9d7c-d8804c21d84d" />
+
 
 ---
 
