@@ -1,8 +1,14 @@
+
 # 🤖 Captain Salazar — GROQ AI Chat Terminal
 
 A self-hosted AI chat interface powered by [Groq](https://groq.com) — Discord/Telegram-style UI with hacker personas, real-time streaming, markdown rendering, and syntax-highlighted code blocks. No cloud, no subscriptions. Runs entirely on your machine.
 
 ![UI Preview](https://img.shields.io/badge/UI-Discord%20Style-5865F2?style=flat-square) ![Groq](https://img.shields.io/badge/LLM-Groq-F55036?style=flat-square) ![Node](https://img.shields.io/badge/Server-Node.js-339933?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+
+<img src="https://github.com/user-attachments/assets/9a1f3d39-73c4-4233-aa2c-678c8b735095" width="100%" />
+<img src="https://github.com/user-attachments/assets/7efd3c9e-76f4-4e80-a43c-c0823b49200f" width="100%" />
+<img src="https://github.com/user-attachments/assets/0ad8e992-2283-4ac9-8f88-c4bf7d18544e" width="100%" />
+<img src="https://github.com/user-attachments/assets/538fb647-528f-451c-b22c-4b8025dddacc" width="100%" />
 
 ---
 
