@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Captain Salazar — Recon</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c2128;--panel3:#21262d;
+  --border:#30363d;--border2:#21262d;
+  --green:#3fb950;--green-dim:#2ea043;--green-faint:rgba(63,185,80,.06);
+  --blue:#58a6ff;--purple:#bc8cff;--amber:#e3b341;--red:#f85149;--cyan:#39d353;
+  --text:#e6edf3;--text-dim:#8b949e;--text-muted:#6e7681;--muted:#484f58;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;overflow:hidden}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100vh}
+
+/* ── NAV ── */
+nav{
+  display:flex;align-items:center;gap:0;
+  background:var(--panel);border-bottom:1px solid var(--border);
+  padding:0 16px;height:48px;flex-shrink:0;
+}
+.nav-brand{
+  font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;
+  color:var(--text);letter-spacing:.5px;margin-right:20px;display:flex;align-items:center;gap:8px;
+}
+.nav-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav-tab{
+  height:48px;padding:0 14px;display:flex;align-items:center;
+  font-size:12px;font-weight:500;color:var(--text-muted);
+  border-bottom:2px solid transparent;cursor:pointer;
+  text-decoration:none;transition:color .15s;white-space:nowrap;
+  background:none;border-top:none;border-left:none;border-right:none;
+  font-family:'Inter',sans-serif;
+}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--text);border-bottom-color:var(--green)}
+.nav-spacer{flex:1}
+#nav-target-input{
+  background:var(--panel2);border:1px solid var(--border);border-radius:6px;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;
+  padding:6px 10px;outline:none;width:260px;transition:border-color .2s;
+}
+#nav-target-input:focus{border-color:var(--green-dim)}
+#nav-target-input::placeholder{color:var(--muted)}
+#nav-scan-btn{
+  margin-left:6px;background:var(--green-dim);border:none;border-radius:6px;
+  color:#fff;font-weight:600;font-size:11px;letter-spacing:.3px;
+  padding:6px 14px;cursor:pointer;transition:background .2s;white-space:nowrap;
+  font-family:'Inter',sans-serif;
+}
+#nav-scan-btn:hover:not(:disabled){background:var(--green)}
+#nav-scan-btn:disabled{opacity:.4;cursor:not-allowed}
+#agent-btn{
+  margin-left:6px;background:rgba(188,140,255,.1);border:1px solid rgba(188,140,255,.25);border-radius:6px;
+  color:var(--purple);font-weight:600;font-size:11px;letter-spacing:.3px;
+  padding:6px 14px;cursor:pointer;transition:all .2s;white-space:nowrap;
+  font-family:'Inter',sans-serif;
+}
+#agent-btn:hover:not(:disabled){background:rgba(188,140,255,.15)}
+#agent-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── BODY ── */
+#body{display:flex;flex:1;min-height:0}
+
+/* ── LEFT: TOOL PANEL ── */
+#tool-panel{
+  width:200px;flex-shrink:0;background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;padding:12px 8px;gap:2px;
+}
+.tool-group-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;padding:8px 8px 4px;font-family:'JetBrains Mono',monospace}
+.tool-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-radius:6px;cursor:pointer;
+  transition:background .1s;border:1px solid transparent;
+}
+.tool-item:hover{background:var(--panel2)}
+.tool-item.active{background:rgba(63,185,80,.08);border-color:rgba(63,185,80,.18)}
+.tool-item.running{background:rgba(227,179,65,.06);border-color:rgba(227,179,65,.2)}
+.tool-item.done{background:rgba(63,185,80,.04)}
+.tool-name{font-size:12px;font-weight:500;color:var(--text-dim)}
+.tool-item.active .tool-name{color:var(--green)}
+.tool-status{font-size:9px;font-family:'JetBrains Mono',monospace;letter-spacing:.5px}
+.status-idle{color:var(--muted)}
+.status-running{color:var(--amber);animation:blink .8s ease-in-out infinite}
+.status-done{color:var(--green)}
+.status-error{color:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── CENTER: RESULTS ── */
+#results-area{
+  flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;
+}
+#results-header{
+  display:flex;align-items:center;gap:10px;
+  padding:0 16px;height:42px;border-bottom:1px solid var(--border);
+  background:var(--panel);flex-shrink:0;
+}
+#results-header h2{font-size:12px;font-weight:600;color:var(--text);letter-spacing:.3px;flex:1}
+#results-content{flex:1;overflow-y:auto;padding:16px}
+#results-content::-webkit-scrollbar{width:4px}
+#results-content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── RIGHT: AI PANEL ── */
+#ai-panel{
+  width:380px;flex-shrink:0;background:var(--panel);
+  border-left:1px solid var(--border);display:flex;flex-direction:column;
+}
+#ai-panel-header{
+  padding:0 14px;height:42px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+#ai-panel-header h2{font-size:12px;font-weight:600;color:var(--text)}
+#ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+#ai-messages::-webkit-scrollbar{width:3px}
+#ai-messages::-webkit-scrollbar-thumb{background:var(--border2)}
+.ai-msg{padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.65;word-break:break-word}
+.ai-msg.user{background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.15);color:var(--text);margin-left:16px}
+.ai-msg.assistant{background:var(--panel2);border:1px solid var(--border2);color:var(--text)}
+.ai-msg.system{background:transparent;border:none;color:var(--text-muted);font-size:11px;text-align:center;padding:4px 0}
+.ai-msg p{margin-bottom:6px}.ai-msg p:last-child{margin-bottom:0}
+.ai-msg h1,.ai-msg h2,.ai-msg h3{font-size:12px;font-weight:600;color:var(--blue);margin:8px 0 4px}
+.ai-msg ul,.ai-msg ol{padding-left:16px;margin-bottom:6px}
+.ai-msg li{margin-bottom:2px}
+.ai-msg strong{color:var(--text);font-weight:600}
+.ai-msg code{background:rgba(255,255,255,.06);border:1px solid var(--border);padding:1px 4px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:11px}
+.ai-msg pre{background:var(--panel3);border:1px solid var(--border);border-radius:6px;padding:8px 10px;overflow-x:auto;margin:6px 0}
+.ai-msg pre code{background:none;border:none;font-size:11px}
+.typing-indicator{display:flex;gap:4px;padding:8px 12px;align-items:center}
+.typing-indicator span{width:5px;height:5px;background:var(--muted);border-radius:50%;animation:bounce 1.2s ease-in-out infinite}
+.typing-indicator span:nth-child(2){animation-delay:.2s}
+.typing-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px);background:var(--green-dim)}}
+#ai-input-area{padding:10px;border-top:1px solid var(--border);flex-shrink:0}
+#ai-input-row{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;transition:border-color .2s}
+#ai-input-row:focus-within{border-color:var(--green-dim)}
+#ai-textarea{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Inter',sans-serif;font-size:12px;line-height:1.5;resize:none;max-height:100px;caret-color:var(--green)}
+#ai-textarea::placeholder{color:var(--muted)}
+#ai-send{width:28px;height:28px;border-radius:6px;background:var(--green-dim);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0}
+#ai-send:hover:not(:disabled){background:var(--green)}
+#ai-send:disabled{opacity:.3;cursor:not-allowed}
+.inject-all-btn{margin:0 10px 8px;width:calc(100% - 20px);background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text-muted);font-size:11px;font-weight:500;padding:6px;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif}
+.inject-all-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* ── RESULT CARDS ── */
+.result-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.result-card-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--border)}
+.result-card-title{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--text-muted);text-transform:uppercase;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:8px}
+.card-actions{display:flex;gap:6px}
+.card-btn{background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text-muted);font-size:9px;font-weight:600;letter-spacing:.5px;padding:2px 8px;cursor:pointer;transition:all .15s;font-family:'JetBrains Mono',monospace;text-transform:uppercase}
+.card-btn:hover{border-color:var(--green-dim);color:var(--green)}
+.card-btn.purple:hover{border-color:var(--purple);color:var(--purple)}
+.result-card-body{padding:12px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8}
+.r-row{display:flex;gap:8px;margin-bottom:2px}
+.r-key{color:var(--text-muted);min-width:110px;flex-shrink:0;font-size:10px}
+.r-val{color:var(--text);word-break:break-all}
+.r-val.ok{color:var(--green)}.r-val.bad{color:var(--red)}.r-val.warn{color:var(--amber)}.r-val.info{color:var(--blue)}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.3px;margin:1px;font-family:'JetBrains Mono',monospace}
+.tag-green{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.2)}
+.tag-red{background:rgba(248,81,73,.1);color:var(--red);border:1px solid rgba(248,81,73,.2)}
+.tag-amber{background:rgba(227,179,65,.1);color:var(--amber);border:1px solid rgba(227,179,65,.2)}
+.tag-blue{background:rgba(88,166,255,.1);color:var(--blue);border:1px solid rgba(88,166,255,.2)}
+.tag-purple{background:rgba(188,140,255,.1);color:var(--purple);border:1px solid rgba(188,140,255,.2)}
+.tag-muted{background:var(--panel2);color:var(--text-muted);border:1px solid var(--border)}
+.sec-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sec-indicator{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.si-ok{background:var(--green)}.si-miss{background:var(--red)}
+.port-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px;margin-top:4px}
+.port-item{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center}
+.port-num{font-size:12px;font-weight:600;color:var(--text)}
+.port-svc{font-size:9px;color:var(--text-muted);letter-spacing:.5px}
+.subdomain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:3px;max-height:220px;overflow-y:auto}
+.sub-item{font-size:11px;color:var(--text-dim);padding:3px 6px;background:var(--panel2);border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tech-grid{display:flex;flex-wrap:wrap;gap:4px}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state h3{font-size:15px;font-weight:600;color:var(--text-dim);margin-bottom:8px}
+.empty-state p{font-size:12px;line-height:1.6;max-width:400px;margin:0 auto}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:16px}
+.summary-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px}
+.summary-label{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--text-muted);text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.summary-value{font-size:20px;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace}
+.summary-sub{font-size:10px;color:var(--text-muted);margin-top:2px}
+.progress-bar{height:3px;background:var(--border);border-radius:2px;margin:8px 0;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:2px;transition:width .3s ease}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <div class="nav-brand">
+      <div class="nav-dot"></div>
+      CAPTAIN SALAZAR
+    </div>
+    <a href="/" class="nav-tab">Chat</a>
+    <a href="/recon.html" class="nav-tab active">Recon</a>
+    <div class="nav-spacer"></div>
+    <input id="nav-target-input" type="text" placeholder="target.com" spellcheck="false"/>
+    <button id="nav-scan-btn">Scan</button>
+    <button id="agent-btn">Agent Mode</button>
+  </nav>
+
+  <div id="body">
+    <!-- LEFT TOOL PANEL -->
+    <div id="tool-panel">
+      <div class="tool-group-label">Discovery</div>
+      <div class="tool-item active" data-tool="dns"><span class="tool-name">DNS Records</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="whois"><span class="tool-name">WHOIS</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="subdomains"><span class="tool-name">Subdomains</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="ipgeo"><span class="tool-name">IP Geolocation</span><span class="tool-status status-idle">IDLE</span></div>
+
+      <div class="tool-group-label">Web Analysis</div>
+      <div class="tool-item" data-tool="ssl"><span class="tool-name">SSL/TLS Cert</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="headers"><span class="tool-name">HTTP Headers</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="tech"><span class="tool-name">Tech Fingerprint</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="crawl"><span class="tool-name">Robots / Sitemap</span><span class="tool-status status-idle">IDLE</span></div>
+
+      <div class="tool-group-label">Security</div>
+      <div class="tool-item" data-tool="ports"><span class="tool-name">Port Scanner</span><span class="tool-status status-idle">IDLE</span></div>
+      <div class="tool-item" data-tool="cors"><span class="tool-name">CORS Check</span><span class="tool-status status-idle">IDLE</span></div>
+    </div>
+
+    <!-- CENTER RESULTS -->
+    <div id="results-area">
+      <div id="results-header">
+        <h2 id="results-title">Select a tool and enter a target</h2>
+        <div style="display:flex;gap:6px" id="header-actions"></div>
+      </div>
+      <div id="results-content">
+        <div class="empty-state">
+          <h3>Recon Workspace</h3>
+          <p>Enter a target domain above and select a tool from the left panel, or run Agent Mode for a full automated assessment.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT AI PANEL -->
+    <div id="ai-panel">
+      <div id="ai-panel-header">
+        <h2>AI Analyst</h2>
+        <span id="ai-status" style="font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">IDLE</span>
+      </div>
+      <div id="ai-messages">
+        <div class="ai-msg system">AI analyst ready. Run a scan and inject results for analysis.</div>
+      </div>
+      <button class="inject-all-btn" id="inject-all-btn">Inject All Results → AI</button>
+      <div id="ai-input-area">
+        <div id="ai-input-row">
+          <textarea id="ai-textarea" rows="1" placeholder="Ask about results..." disabled></textarea>
+          <button id="ai-send" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+marked.setOptions({ breaks: true, gfm: true });
+
+let currentTool = 'dns';
+let currentTarget = '';
+let apiKey = '';
+let allResults = {};
+let aiHistory = [];
+
+const targetInput = document.getElementById('nav-target-input');
+const scanBtn = document.getElementById('nav-scan-btn');
+const agentBtn = document.getElementById('agent-btn');
+const resultsContent = document.getElementById('results-content');
+const resultsTitle = document.getElementById('results-title');
+const headerActions = document.getElementById('header-actions');
+const aiMessages = document.getElementById('ai-messages');
+const aiTextarea = document.getElementById('ai-textarea');
+const aiSend = document.getElementById('ai-send');
+const aiStatus = document.getElementById('ai-status');
+const injectAllBtn = document.getElementById('inject-all-btn');
+
+
+
+function enableAI() {
+  aiTextarea.disabled = false;
+  aiSend.disabled = false;
+  aiStatus.textContent = 'READY';
+  aiStatus.style.color = 'var(--green)';
+}
+
+// Tool selection
+document.querySelectorAll('.tool-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.tool-item').forEach(x => x.classList.remove('active'));
+    item.classList.add('active');
+    currentTool = item.dataset.tool;
+    const existing = allResults[currentTool];
+    if (existing) renderResult(currentTool, existing);
+    else showToolReady(currentTool);
+  });
+});
+
+function setToolStatus(tool, status) {
+  const item = document.querySelector(`.tool-item[data-tool="${tool}"]`);
+  if (!item) return;
+  const s = item.querySelector('.tool-status');
+  s.className = 'tool-status';
+  if (status === 'running') { s.classList.add('status-running'); s.textContent = 'RUN'; item.className = 'tool-item running'; }
+  else if (status === 'done') { s.classList.add('status-done'); s.textContent = 'DONE'; item.className = 'tool-item done'; }
+  else if (status === 'error') { s.classList.add('status-error'); s.textContent = 'ERR'; item.className = 'tool-item'; }
+  else { s.classList.add('status-idle'); s.textContent = 'IDLE'; item.className = 'tool-item'; }
+}
+
+function showToolReady(tool) {
+  resultsContent.innerHTML = `<div class="empty-state"><h3>${TOOL_META[tool]?.label || tool}</h3><p>Enter a target and click Scan to run this tool.</p></div>`;
+  resultsTitle.textContent = TOOL_META[tool]?.label || tool;
+  headerActions.innerHTML = '';
+}
+
+const TOOL_META = {
+  dns: { label: 'DNS Records', desc: 'Resolve DNS record types for the target' },
+  whois: { label: 'WHOIS Lookup', desc: 'Domain registration and ownership info' },
+  ssl: { label: 'SSL/TLS Certificate', desc: 'Certificate details, expiry, and cipher info' },
+  headers: { label: 'HTTP Headers', desc: 'Security headers audit and redirect chain' },
+  subdomains: { label: 'Subdomain Enumeration', desc: 'Passive recon via crt.sh certificate logs' },
+  ipgeo: { label: 'IP Geolocation', desc: 'IP address, ASN, organization, and location' },
+  ports: { label: 'Port Scanner', desc: 'TCP connect scan on common service ports' },
+  cors: { label: 'CORS Misconfiguration', desc: 'Test cross-origin policy with multiple origins' },
+  tech: { label: 'Technology Fingerprint', desc: 'Detect CMS, frameworks, CDN, and analytics' },
+  crawl: { label: 'Robots / Sitemap', desc: 'Parse robots.txt and sitemap.xml for hidden paths' },
+};
+
+// ── RUN A SINGLE TOOL ──
+async function runTool(tool, target) {
+  if (!target) return;
+  currentTarget = target;
+  setToolStatus(tool, 'running');
+  if (currentTool === tool) {
+    resultsTitle.textContent = `${TOOL_META[tool]?.label} — ${target}`;
+    resultsContent.innerHTML = `<div class="empty-state"><div class="progress-bar" style="max-width:300px;margin:0 auto 12px"><div class="progress-fill" id="prog" style="width:0%"></div></div><p>Scanning...</p></div>`;
+    const prog = document.getElementById('prog');
+    let p = 0; const iv = setInterval(() => { p = Math.min(p + Math.random() * 15, 90); if (prog) prog.style.width = p + '%'; }, 300);
+    try {
+      const data = await api(`/api/recon/${tool}`, { target });
+      clearInterval(iv);
+      allResults[tool] = data;
+      setToolStatus(tool, data.error ? 'error' : 'done');
+      renderResult(tool, data);
+    } catch (e) {
+      clearInterval(iv);
+      setToolStatus(tool, 'error');
+      resultsContent.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${e.message}</p></div>`;
+    }
+  } else {
+    try {
+      const data = await api(`/api/recon/${tool}`, { target });
+      allResults[tool] = data;
+      setToolStatus(tool, data.error ? 'error' : 'done');
+    } catch { setToolStatus(tool, 'error'); }
+  }
+}
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+// ── SCAN BUTTON ──
+scanBtn.addEventListener('click', () => {
+  const t = targetInput.value.trim();
+  if (!t) return;
+  runTool(currentTool, t);
+});
+
+targetInput.addEventListener('keydown', e => { if (e.key === 'Enter') scanBtn.click(); });
+
+// ── AGENT MODE ──
+agentBtn.addEventListener('click', async () => {
+  const t = targetInput.value.trim();
+  if (!t) { targetInput.focus(); return; }
+  currentTarget = t;
+  agentBtn.disabled = true;
+  agentBtn.textContent = 'Running...';
+  scanBtn.disabled = true;
+
+  // Reset all tool statuses
+  Object.keys(TOOL_META).forEach(tool => setToolStatus(tool, 'running'));
+
+  resultsTitle.textContent = `Agent Mode — ${t}`;
+  resultsContent.innerHTML = `
+    <div class="empty-state">
+      <div class="progress-bar" style="max-width:400px;margin:0 auto 12px"><div class="progress-fill" id="agent-prog" style="width:0%"></div></div>
+      <p id="agent-status-text">Initializing full recon scan...</p>
+    </div>`;
+
+  const prog = document.getElementById('agent-prog');
+  const statusText = document.getElementById('agent-status-text');
+  let p = 0;
+  const iv = setInterval(() => {
+    p = Math.min(p + 2, 85);
+    if (prog) prog.style.width = p + '%';
+  }, 400);
+
+  try {
+    if (statusText) statusText.textContent = 'Running all recon tools in parallel...';
+    const data = await api('/api/recon/agent', { target: t, apiKey });
+    clearInterval(iv);
+    if (prog) prog.style.width = '100%';
+
+    // Store results
+    if (data.dns) allResults.dns = data.dns;
+    if (data.ssl) allResults.ssl = data.ssl;
+    if (data.headers) allResults.headers = data.headers;
+    if (data.subdomains) allResults.subdomains = data.subdomains;
+    if (data.geo) allResults.ipgeo = data.geo;
+    if (data.ports) allResults.ports = data.ports;
+    if (data.tech) allResults.tech = data.tech;
+    if (data.cors) allResults.cors = data.cors;
+    if (data.robots) allResults.crawl = data.robots;
+
+    Object.keys(TOOL_META).forEach(tool => {
+      if (allResults[tool]) setToolStatus(tool, 'done');
+      else setToolStatus(tool, 'idle');
+    });
+
+    renderAgentSummary(t, data);
+
+    if (data.analysis) {
+      addAIMessage('system', `Agent completed full recon of ${t}`);
+      addAIMessage('assistant', data.analysis);
+    }
+
+  } catch (e) {
+    clearInterval(iv);
+    resultsContent.innerHTML = `<div class="empty-state"><h3>Agent Error</h3><p>${e.message}</p></div>`;
+    Object.keys(TOOL_META).forEach(tool => setToolStatus(tool, 'idle'));
+  }
+
+  agentBtn.disabled = false;
+  agentBtn.textContent = 'Agent Mode';
+  scanBtn.disabled = false;
+});
+
+// ── RENDER AGENT SUMMARY ──
+function renderAgentSummary(target, data) {
+  const openPorts = data.ports?.open?.length || 0;
+  const subCount = data.subdomains?.count || 0;
+  const techCount = data.tech?.detected?.length || 0;
+  const missingHeaders = data.headers?.secMissing?.length || 0;
+  const sslDays = data.ssl?.daysLeft;
+  const corsVuln = data.cors?.acao === '*' || (data.cors?.acao && data.cors?.acac === 'true');
+
+  let html = `<div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-label">Open Ports</div>
+      <div class="summary-value" style="color:${openPorts > 5 ? 'var(--amber)' : 'var(--green)'}">${openPorts}</div>
+      <div class="summary-sub">of ${data.ports?.open?.length >= 0 ? '24' : '?'} scanned</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Subdomains</div>
+      <div class="summary-value" style="color:var(--blue)">${subCount}</div>
+      <div class="summary-sub">found via crt.sh</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Technologies</div>
+      <div class="summary-value">${techCount}</div>
+      <div class="summary-sub">detected</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Missing Headers</div>
+      <div class="summary-value" style="color:${missingHeaders > 2 ? 'var(--red)' : 'var(--amber)'}">${missingHeaders}</div>
+      <div class="summary-sub">security headers</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">SSL Days Left</div>
+      <div class="summary-value" style="color:${sslDays < 30 ? 'var(--red)' : sslDays < 90 ? 'var(--amber)' : 'var(--green)'}">${sslDays ?? '—'}</div>
+      <div class="summary-sub">${data.ssl?.issuer || ''}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">CORS</div>
+      <div class="summary-value" style="color:${corsVuln ? 'var(--red)' : 'var(--green)'}">${corsVuln ? 'VULN' : 'OK'}</div>
+      <div class="summary-sub">${corsVuln ? 'Misconfigured' : 'Looks fine'}</div>
+    </div>
+  </div>`;
+
+  // Quick findings
+  const findings = [];
+  if (data.ports?.open?.length) findings.push({ sev: 'info', msg: `${openPorts} open ports: ${data.ports.open.map(p => `${p.port}/${p.service}`).join(', ')}` });
+  if (data.headers?.secMissing?.length) findings.push({ sev: 'warn', msg: `Missing security headers: ${data.headers.secMissing.join(', ')}` });
+  if (corsVuln) findings.push({ sev: 'bad', msg: `CORS misconfiguration — Access-Control-Allow-Origin: ${data.cors?.acao}` });
+  if (sslDays !== undefined && sslDays < 30) findings.push({ sev: 'bad', msg: `SSL certificate expires in ${sslDays} days` });
+  if (data.tech?.detected?.length) findings.push({ sev: 'info', msg: `Technologies: ${data.tech.detected.join(', ')}` });
+  if (data.robots?.disallowed?.length) findings.push({ sev: 'info', msg: `robots.txt disallows: ${data.robots.disallowed.slice(0,5).join(', ')}` });
+
+  if (findings.length) {
+    html += `<div class="result-card"><div class="result-card-header"><span class="result-card-title">Quick Findings</span></div><div class="result-card-body">`;
+    findings.forEach(f => { html += `<div class="r-row"><span class="r-key">${f.sev === 'bad' ? '<span class="tag tag-red">HIGH</span>' : f.sev === 'warn' ? '<span class="tag tag-amber">MED</span>' : '<span class="tag tag-blue">INFO</span>'}</span><span class="r-val">${f.msg}</span></div>`; });
+    html += `</div></div>`;
+  }
+
+  // Tech
+  if (data.tech?.detected?.length) {
+    html += `<div class="result-card"><div class="result-card-header"><span class="result-card-title">Technologies Detected</span></div><div class="result-card-body"><div class="tech-grid">${data.tech.detected.map(t => `<span class="tag tag-blue">${t}</span>`).join('')}</div></div></div>`;
+  }
+
+  // Geo
+  if (data.geo && !data.geo.error) {
+    html += `<div class="result-card"><div class="result-card-header"><span class="result-card-title">IP / Network</span></div><div class="result-card-body">
+      ${r('IP', data.geo.ip)}${r('Country', data.geo.country)}${r('ASN', data.geo.asn)}${r('Org', data.geo.org)}
+    </div></div>`;
+  }
+
+  // Subdomains preview
+  if (data.subdomains?.count > 0) {
+    const subs = data.subdomains?.subdomains || [];
+    html += `<div class="result-card"><div class="result-card-header"><span class="result-card-title">Subdomains (${subs.length})</span></div><div class="result-card-body"><div class="subdomain-grid">${subs.slice(0,40).map(s => `<div class="sub-item">${s}</div>`).join('')}${subs.length > 40 ? `<div class="sub-item">+${subs.length - 40} more</div>` : ''}</div></div></div>`;
+  }
+
+  if (data.analysis) {
+    html += `<div class="result-card"><div class="result-card-header"><span class="result-card-title" style="color:var(--purple)">AI Security Assessment</span></div><div class="result-card-body ai-msg" style="font-family:'Inter',sans-serif">${marked.parse(data.analysis)}</div></div>`;
+  }
+
+  resultsContent.innerHTML = html;
+  resultsTitle.textContent = `Agent Report — ${target}`;
+}
+
+// ── RENDER INDIVIDUAL RESULTS ──
+function r(key, val, cls='') { return `<div class="r-row"><span class="r-key">${key}</span><span class="r-val ${cls}">${val || '—'}</span></div>`; }
+
+function makeCard(title, bodyHTML, rawData) {
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const el = document.createElement('div');
+  el.className = 'result-card';
+  el.innerHTML = `
+    <div class="result-card-header">
+      <span class="result-card-title">${title}</span>
+      <div class="card-actions">
+        <button class="card-btn purple" onclick="injectToAI('${id}')">→ AI</button>
+        <button class="card-btn" onclick="copyCard('${id}')">Copy</button>
+      </div>
+    </div>
+    <div class="result-card-body" id="${id}">${bodyHTML}</div>`;
+  el._rawData = rawData;
+  return el;
+}
+
+window.injectToAI = function(id) {
+  const el = document.getElementById(id);
+  const text = el?.innerText || '';
+  aiTextarea.value = `Analyze this recon data:\n\n${text.slice(0, 3000)}`;
+  aiTextarea.dispatchEvent(new Event('input'));
+  sendToAI();
+};
+
+window.copyCard = function(id) {
+  const text = document.getElementById(id)?.innerText || '';
+  navigator.clipboard.writeText(text);
+};
+
+function renderResult(tool, data) {
+  resultsContent.innerHTML = '';
+  resultsTitle.textContent = `${TOOL_META[tool]?.label} — ${currentTarget}`;
+  headerActions.innerHTML = `<button class="card-btn purple" onclick="injectAllToAI()">→ Inject to AI</button>`;
+
+  const renderers = { dns: renderDNS, whois: renderWHOIS, ssl: renderSSL, headers: renderHeaders, subdomains: renderSubdomains, ipgeo: renderIPGeo, ports: renderPorts, cors: renderCORS, tech: renderTech, crawl: renderCrawl };
+  const fn = renderers[tool];
+  if (fn) fn(data);
+  else resultsContent.innerHTML = `<pre style="font-size:11px;color:var(--text-dim)">${JSON.stringify(data, null, 2)}</pre>`;
+}
+
+function renderDNS(d) {
+  let html = '';
+  if (d.a) html += r('A', d.a.join('<br>'), 'ok');
+  if (d.aaaa) html += r('AAAA', d.aaaa.join('<br>'));
+  if (d.mx) html += r('MX', d.mx.map(m => `${m.exchange} (pri: ${m.priority})`).join('<br>'));
+  if (d.ns) html += r('NS', d.ns.join(', '));
+  if (d.txt) html += r('TXT', d.txt.map(t => t.join(' ')).join('<br>'));
+  if (d.cname) html += r('CNAME', d.cname.join(', '));
+  if (!html) html = '<span style="color:var(--text-muted)">No records found</span>';
+  resultsContent.appendChild(makeCard(`DNS Records — ${d.hostname}`, html, d));
+}
+
+function renderWHOIS(d) {
+  if (d.error) { resultsContent.innerHTML = `<div class="empty-state"><p>${d.error}</p></div>`; return; }
+  const html = `<pre style="white-space:pre-wrap;font-size:10px;color:var(--text-dim);max-height:400px;overflow-y:auto;line-height:1.6">${d.whois}</pre>`;
+  resultsContent.appendChild(makeCard(`WHOIS — ${d.domain}`, html, d));
+}
+
+function renderSSL(d) {
+  if (d.error) { resultsContent.innerHTML = `<div class="empty-state"><p>${d.error}</p></div>`; return; }
+  let html = '';
+  html += r('Subject', d.subject?.CN || JSON.stringify(d.subject));
+  html += r('Issuer', d.issuer?.O || d.issuer?.CN);
+  html += r('Valid From', d.validFrom);
+  html += r('Expires', d.validTo, d.expired ? 'bad' : d.daysLeft < 30 ? 'warn' : 'ok');
+  html += r('Days Left', d.expired ? 'EXPIRED' : String(d.daysLeft), d.expired ? 'bad' : d.daysLeft < 30 ? 'warn' : 'ok');
+  html += r('Protocol', d.protocol, d.protocol?.includes('1.3') ? 'ok' : 'warn');
+  html += r('Cipher', d.cipher);
+  html += r('Alt Names', d.altNames);
+  html += r('Fingerprint', d.fingerprint);
+  resultsContent.appendChild(makeCard(`SSL/TLS — ${d.hostname}`, html, d));
+}
+
+function renderHeaders(d) {
+  if (d.error && !d.chain?.length) { resultsContent.innerHTML = `<div class="empty-state"><p>${d.error}</p></div>`; return; }
+  let html = '';
+  if (d.chain?.length) {
+    html += `<div style="margin-bottom:10px"><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px;font-weight:700">REDIRECT CHAIN</div>`;
+    d.chain.forEach((c, i) => { html += r(`Hop ${i+1}`, `<span class="tag ${c.status < 400 ? 'tag-green' : 'tag-red'}">${c.status}</span> ${c.url}`); });
+    html += `</div>`;
+  }
+  if (d.securityAudit) {
+    html += `<div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;font-weight:700">SECURITY HEADERS</div>`;
+    d.securityAudit.forEach(h => {
+      html += `<div class="sec-row"><div class="sec-indicator ${h.present ? 'si-ok' : 'si-miss'}"></div><span style="color:${h.present ? 'var(--green)' : 'var(--red)'};font-size:11px">${h.header}</span>${h.value ? `<span style="color:var(--text-muted);font-size:10px;margin-left:auto;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.value}</span>` : ''}</div>`;
+    });
+  }
+  resultsContent.appendChild(makeCard('HTTP Headers & Security Audit', html, d));
+}
+
+function renderSubdomains(d) {
+  if (!d.subdomains?.length) { resultsContent.innerHTML = `<div class="empty-state"><p>No subdomains found for ${d.domain}</p></div>`; return; }
+  const html = `${r('Domain', d.domain)}${r('Count', String(d.count), 'ok')}<div style="margin-top:8px"><div class="subdomain-grid">${d.subdomains.map(s => `<div class="sub-item">${s}</div>`).join('')}</div></div>`;
+  resultsContent.appendChild(makeCard(`Subdomains — ${d.domain} (${d.count})`, html, d));
+}
+
+function renderIPGeo(d) {
+  if (d.error) { resultsContent.innerHTML = `<div class="empty-state"><p>${d.error}</p></div>`; return; }
+  let html = '';
+  html += r('IP', d.ip, 'ok');
+  html += r('Country', `${d.country_name || d.country || ''} ${d.country_code || ''}`);
+  html += r('City', d.city); html += r('Region', d.region);
+  html += r('ASN', d.asn); html += r('Org', d.org);
+  html += r('Timezone', d.timezone); html += r('Lat / Lon', `${d.latitude}, ${d.longitude}`);
+  resultsContent.appendChild(makeCard(`IP Geolocation — ${d.ip}`, html, d));
+}
+
+function renderPorts(d) {
+  if (!d.open?.length) {
+    resultsContent.appendChild(makeCard(`Port Scanner — ${d.hostname}`, `${r('IP', d.ip)}${r('Scanned', String(d.scanned))} <div style="margin-top:8px;color:var(--text-muted);font-size:11px">No open ports detected</div>`, d));
+    return;
+  }
+  const grid = `<div class="port-grid">${d.open.map(p => `<div class="port-item"><span class="port-num">${p.port}</span><span class="port-svc">${p.service}</span></div>`).join('')}</div>`;
+  const html = `${r('Host', d.hostname)}${r('IP', d.ip)}${r('Open', String(d.open.length), 'warn')}${r('Scanned', String(d.scanned))}${grid}`;
+  resultsContent.appendChild(makeCard(`Port Scanner — ${d.hostname}`, html, d));
+}
+
+function renderCORS(d) {
+  let html = r('Target', d.url);
+  html += r('Vulnerable', d.vulnerable ? 'YES' : 'No', d.vulnerable ? 'bad' : 'ok');
+  d.results?.forEach(res => {
+    html += `<div style="margin-top:6px;padding:6px 0;border-top:1px solid var(--border2)">`;
+    html += r('Origin', res.origin);
+    html += r('ACAO', res.acao || '(none)', res.acao === '*' ? 'bad' : res.acao ? 'warn' : '');
+    html += r('ACAC', res.acac || '(none)', res.acac === 'true' ? 'bad' : '');
+    html += `</div>`;
+  });
+  resultsContent.appendChild(makeCard('CORS Misconfiguration Check', html, d));
+}
+
+function renderTech(d) {
+  if (d.error) { resultsContent.innerHTML = `<div class="empty-state"><p>${d.error}</p></div>`; return; }
+  let html = `<div style="margin-bottom:10px"><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px;font-weight:700">DETECTED TECHNOLOGIES</div>`;
+  if (d.tech?.length) html += `<div class="tech-grid">${d.tech.map(t => `<span class="tag tag-blue">${t.cat}: ${t.name}</span>`).join('')}</div>`;
+  else html += '<span style="color:var(--text-muted)">None detected</span>';
+  html += `</div>`;
+  if (d.headers) {
+    html += `<div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px;font-weight:700">SECURITY HEADERS</div>`;
+    Object.entries(d.headers).forEach(([label, present]) => {
+      html += `<div class="sec-row"><div class="sec-indicator ${present ? 'si-ok' : 'si-miss'}"></div><span style="color:${present ? 'var(--green)' : 'var(--red)'};font-size:11px">${label}</span></div>`;
+    });
+  }
+  resultsContent.appendChild(makeCard(`Tech Fingerprint — ${d.hostname}`, html, d));
+}
+
+function renderCrawl(d) {
+  let html = r('robots.txt', d.robots ? 'Found' : 'Not found', d.robots ? 'ok' : 'warn');
+  html += r('sitemap.xml', d.sitemap?.found ? `Found (${d.sitemap.urls?.length} URLs)` : 'Not found', d.sitemap?.found ? 'ok' : 'warn');
+  if (d.disallowed?.length) {
+    html += `<div style="margin-top:8px"><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px;font-weight:700">DISALLOWED PATHS</div>`;
+    d.disallowed.forEach(p => { html += `<div class="r-row"><span class="r-val warn">${p}</span></div>`; });
+    html += `</div>`;
+  }
+  if (d.sitemap?.urls?.length) {
+    html += `<div style="margin-top:8px"><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px;font-weight:700">SITEMAP URLs</div><div class="subdomain-grid">${d.sitemap.urls.slice(0,30).map(u => `<div class="sub-item">${u}</div>`).join('')}</div></div>`;
+  }
+  if (d.robots) {
+    html += `<div style="margin-top:10px"><div style="font-size:9px;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px;font-weight:700">RAW ROBOTS.TXT</div><pre style="font-size:10px;color:var(--text-dim);white-space:pre-wrap;max-height:200px;overflow-y:auto">${d.robots}</pre></div>`;
+  }
+  resultsContent.appendChild(makeCard('Robots.txt / Sitemap', html, d));
+}
+
+// ── AI ANALYST ──
+injectAllBtn.addEventListener('click', injectAllToAI);
+
+function injectAllToAI() {
+  if (!Object.keys(allResults).length) return;
+  const summary = Object.entries(allResults).map(([tool, data]) => `=== ${TOOL_META[tool]?.label || tool} ===\n${JSON.stringify(data, null, 2)}`).join('\n\n');
+  aiTextarea.value = `Perform a full security assessment of this recon data for ${currentTarget}:\n\n${summary.slice(0, 8000)}`;
+  aiTextarea.dispatchEvent(new Event('input'));
+  sendToAI();
+}
+
+async function sendToAI() {
+  const text = aiTextarea.value.trim();
+  if (!text || !apiKey) return;
+  aiTextarea.value = '';
+  aiTextarea.style.height = 'auto';
+  addAIMessage('user', text);
+  aiHistory.push({ role: 'user', content: text });
+  const typingEl = addTyping();
+  aiSend.disabled = true;
+  try {
+    const res = await fetch('/api/groq/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'You are an elite penetration tester and security analyst. Analyze recon data and provide structured, technical security assessments. Identify vulnerabilities, attack vectors, and prioritized remediation steps.' },
+          ...aiHistory
+        ],
+        stream: true, max_tokens: 2048,
+      }),
+    });
+    typingEl.remove();
+    const msgEl = document.createElement('div');
+    msgEl.className = 'ai-msg assistant';
+    aiMessages.appendChild(msgEl);
+    const reader = res.body.getReader(); const decoder = new TextDecoder();
+    let full = ''; let buf = '';
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim(); if (data === '[DONE]') continue;
+        try { full += JSON.parse(data).choices?.[0]?.delta?.content || ''; msgEl.innerHTML = marked.parse(full); } catch {}
+      }
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+    aiHistory.push({ role: 'assistant', content: full });
+  } catch (e) {
+    typingEl.remove();
+    addAIMessage('system', `Error: ${e.message}`);
+  }
+  aiSend.disabled = false;
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+
+function addAIMessage(role, text) {
+  const el = document.createElement('div');
+  el.className = `ai-msg ${role}`;
+  if (role === 'assistant') el.innerHTML = marked.parse(text);
+  else el.textContent = text;
+  aiMessages.appendChild(el);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+  return el;
+}
+
+function addTyping() {
+  const el = document.createElement('div');
+  el.className = 'typing-indicator';
+  el.innerHTML = '<span></span><span></span><span></span>';
+  aiMessages.appendChild(el);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+  return el;
+}
+
+aiSend.addEventListener('click', sendToAI);
+aiTextarea.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendToAI(); } });
+aiTextarea.addEventListener('input', () => { aiTextarea.style.height = 'auto'; aiTextarea.style.height = Math.min(aiTextarea.scrollHeight, 100) + 'px'; });
+
+// ── THEME SYNC ──
+const RECON_THEMES = {
+  default:  { '--bg':'#0d1117','--panel':'#161b22','--panel2':'#1c2128','--panel3':'#21262d','--border':'#30363d','--border2':'#21262d','--green':'#3fb950','--green-dim':'#2ea043','--green-faint':'rgba(63,185,80,.06)','--text':'#e6edf3','--text-dim':'#8b949e','--text-muted':'#6e7681','--muted':'#484f58','--blue':'#58a6ff','--purple':'#bc8cff','--amber':'#e3b341','--red':'#f85149' },
+  matrix:   { '--bg':'#000500','--panel':'#010801','--panel2':'#021002','--panel3':'#031503','--border':'#0a2a0a','--border2':'#051005','--green':'#00ff41','--green-dim':'#00cc33','--green-faint':'rgba(0,255,65,.06)','--text':'#00ff41','--text-dim':'#00aa2a','--text-muted':'#007a1e','--muted':'#003300','--blue':'#00ff41','--purple':'#00cc33','--amber':'#39ff14','--red':'#ff4444' },
+  kali:     { '--bg':'#0d0118','--panel':'#110120','--panel2':'#1a0230','--panel3':'#220840','--border':'#3b0d6e','--border2':'#220840','--green':'#c084fc','--green-dim':'#a855f7','--green-faint':'rgba(168,85,247,.06)','--text':'#f3e8ff','--text-dim':'#d8b4fe','--text-muted':'#c084fc','--muted':'#5b21b6','--blue':'#c084fc','--purple':'#e9d5ff','--amber':'#fbbf24','--red':'#f87171' },
+  terminal: { '--bg':'#0a0a0a','--panel':'#111','--panel2':'#1a1a1a','--panel3':'#222','--border':'#2a2a2a','--border2':'#1a1a1a','--green':'#39ff14','--green-dim':'#2dd40f','--green-faint':'rgba(57,255,20,.06)','--text':'#39ff14','--text-dim':'#2aaa10','--text-muted':'#1a7a0a','--muted':'#1a2a1a','--blue':'#39ff14','--purple':'#39ff14','--amber':'#ffff00','--red':'#ff4444' },
+  midnight: { '--bg':'#060810','--panel':'#0a0d1a','--panel2':'#0f1224','--panel3':'#141930','--border':'#1a2040','--border2':'#0f1530','--green':'#60a5fa','--green-dim':'#3b82f6','--green-faint':'rgba(96,165,250,.06)','--text':'#e2e8f0','--text-dim':'#94a3b8','--text-muted':'#64748b','--muted':'#1e2a4a','--blue':'#60a5fa','--purple':'#818cf8','--amber':'#fbbf24','--red':'#f87171' },
+  blood:    { '--bg':'#0f0000','--panel':'#1a0000','--panel2':'#200000','--panel3':'#2a0000','--border':'#3a0000','--border2':'#200000','--green':'#ef4444','--green-dim':'#dc2626','--green-faint':'rgba(239,68,68,.06)','--text':'#fecaca','--text-dim':'#f87171','--text-muted':'#ef4444','--muted':'#3a0000','--blue':'#fca5a5','--purple':'#f87171','--amber':'#fbbf24','--red':'#ff6666' },
+  ghost:    { '--bg':'#f5f5f5','--panel':'#ffffff','--panel2':'#f0f0f0','--panel3':'#e8e8e8','--border':'#d0d7de','--border2':'#e1e4e8','--green':'#2ea043','--green-dim':'#238636','--green-faint':'rgba(46,160,67,.06)','--text':'#1f2328','--text-dim':'#57606a','--text-muted':'#6e7781','--muted':'#afb8c1','--blue':'#0969da','--purple':'#8250df','--amber':'#9a6700','--red':'#cf222e' },
+};
+
+function applyReconTheme(id) {
+  const vars = RECON_THEMES[id] || RECON_THEMES.default;
+  const root = document.documentElement;
+  Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  root.setAttribute('data-theme', id);
+  // update nav dot color
+  const dot = document.querySelector('.nav-dot');
+  if (dot) { dot.style.background = vars['--green']; dot.style.boxShadow = `0 0 6px ${vars['--green']}`; }
+  // update nav active tab underline
+  document.querySelectorAll('.nav-tab.active').forEach(t => t.style.borderBottomColor = vars['--green']);
+  // update scan/agent button colors
+  const scanBtn = document.getElementById('nav-scan-btn');
+  const agentBtn = document.getElementById('agent-btn');
+  if (scanBtn) scanBtn.style.background = vars['--green-dim'];
+  if (agentBtn) { agentBtn.style.color = vars['--purple']; agentBtn.style.borderColor = `${vars['--purple']}44`; }
+}
+
+async function loadApiKey() {
+  try {
+    const r = await fetch('/api/settings/apikey');
+    const { key, theme } = await r.json();
+    if (key) { apiKey = key; enableAI(); }
+    if (theme) applyReconTheme(theme);
+  } catch {}
+}
+
+loadApiKey();
+</script>
+</body>
+</html>

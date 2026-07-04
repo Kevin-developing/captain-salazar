@@ -1,81 +1,90 @@
-# 🤖 Captain Salazar — GROQ AI Chat Terminal
+# Captain Salazar v2.0
 
-A self-hosted AI chat interface powered by [Groq](https://groq.com) — Discord/Telegram-style UI with hacker personas, real-time streaming, markdown rendering, and syntax-highlighted code blocks. No cloud, no subscriptions. Runs entirely on your machine.
+A self-hosted AI hacker platform powered by Groq — chat, recon workspace, agent mode, themes, and PostgreSQL memory.
 
-![UI Preview](https://img.shields.io/badge/UI-Discord%20Style-5865F2?style=flat-square) ![Groq](https://img.shields.io/badge/LLM-Groq-F55036?style=flat-square) ![Node](https://img.shields.io/badge/Server-Node.js-339933?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-
----
-
-## ✨ Features
-
-- **Real chat bubbles** — your messages right, AI messages left with avatars
-- **Live streaming** — responses stream token by token with a live cursor
-- **Full markdown rendering** — tables, bold, headers, blockquotes, lists
-- **Syntax-highlighted code blocks** — every language, with a one-click Copy button
-- **5 built-in AI personas** — switch instantly from the sidebar
-- **Custom system prompt editor** — reprogram the AI on the fly
-- **Auto model fallback** — if one Groq model is rate-limited, silently switches to the next
-- **Session export** — download full chat history as `.txt`
-- **Token & message counter** — live stats in the sidebar
-- **Zero npm dependencies** — pure Node.js built-ins for the proxy server
 
 ---
 
-## 🧠 Personas
+## Features
 
-| Persona | Specialty |
-|---|---|
-| 💀 Hacker AI | Exploits, CVEs, OSINT, bug bounty, recon |
-| ⚡ Code Expert | React, Node.js, Python, TypeScript, system design |
-| 🔐 Pentester | Burp Suite, SQLmap, attack chains, PoC scripts |
-| 📊 Data Analyst | pandas, SQL, ML pipelines, visualizations |
-| 🤖 J.A.R.V.I.S | Personal AI butler (Tony Stark style) |
-| ✏️ Custom | Write your own system prompt |
+**Chat**
+- 5 AI personas — Hacker AI, Code Expert, Pentester, Data Analyst, Custom
+- Custom system prompt editor per session
+- Persistent conversation history via PostgreSQL
+- Full markdown rendering with syntax-highlighted code blocks and copy button
+- File attachment — attach logs, scripts, CSVs as AI context
+- Auto model fallback across 4 Groq models
+- API key saved permanently to `.env`
+
+**Recon Workspace** (`/recon.html`)
+- DNS records, WHOIS, SSL/TLS, HTTP headers + security audit
+- Subdomain enumeration via crt.sh certificate transparency
+- IP geolocation, TCP port scanner (24 common ports)
+- CORS misconfiguration checker
+- Technology fingerprinting (CMS, frameworks, CDN, analytics)
+- robots.txt / sitemap.xml parser
+- **Agent Mode** — runs all 10 tools in parallel + AI security assessment in one shot
+
+**Themes** — Default, Matrix, Kali, Terminal, Midnight, Blood, Ghost  
+Live canvas backgrounds: katakana rain, Kali dragon ASCII, star field, scanlines, glitch  
+Theme persists across restarts via `.env`
 
 ---
 
-## 🚀 Setup
+## Screenshots
 
-### 1. Clone the repo
+<!-- Add screenshots here -->
+
+---
+
+## Setup
+
+**Requirements:** Node.js 18+, PostgreSQL (optional)
 
 ```bash
 git clone https://github.com/Kevin-developing/captain-salazar.git
 cd captain-salazar
-```
-
-### 2. Get a Groq API key
-
-Sign up at [console.groq.com](https://console.groq.com/keys) — it's free.
-
-### 3. Start the server
-
-```bash
+npm install pg
 node server.js
 ```
 
-### 4. Open in browser
+Open `http://localhost:3000`
 
-```
-http://localhost:3000
+**PostgreSQL (optional — enables chat history)**
+
+```bash
+# In psql
+CREATE DATABASE captain_salazar;
+\c captain_salazar
+
+# Run schema
+\i schema.sql
 ```
 
-Paste your Groq API key in the input bar and click **Connect**. That's it.
+Update `server.js` with your Postgres password:
+```js
+password: 'your_password',
+```
+
+**Groq API key** — get one free at [console.groq.com/keys](https://console.groq.com/keys)  
+Paste it in the app once — saved permanently to `.env`, no need to re-enter.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 captain-salazar/
-├── groq-chat.html   # Full frontend — chat UI, markdown, personas
-└── server.js        # Lightweight Node.js proxy (no npm needed)
+├── groq-chat.html   # Chat UI — personas, themes, file upload, history
+├── recon.html       # Recon workspace — 10 tools + agent mode + AI analyst
+├── server.js        # Node.js server — Groq proxy, DB API, recon routes
+├── schema.sql       # PostgreSQL schema
+└── package.json
 ```
 
 ---
 
-## 🔄 Model Fallback Chain
-
-If a model is unavailable or rate-limited, the system automatically tries the next one:
+## Model Fallback Chain
 
 ```
 llama-3.3-70b-versatile → llama-3.1-8b-instant → mixtral-8x7b-32768 → gemma2-9b-it
@@ -83,30 +92,39 @@ llama-3.3-70b-versatile → llama-3.1-8b-instant → mixtral-8x7b-32768 → gemm
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## Recon Tools
 
-| Key | Action |
+| Tool | Method |
 |---|---|
-| `Enter` | Send message |
-| `Shift + Enter` | New line |
+| DNS Records | Node `dns` module — A, AAAA, MX, NS, TXT, CNAME |
+| WHOIS | TCP socket → whois.iana.org |
+| SSL/TLS | Live TLS handshake — cert, expiry, cipher, protocol |
+| HTTP Headers | Real HTTP request — redirect chain + security header audit |
+| Subdomains | crt.sh certificate transparency passive recon |
+| IP Geolocation | ipapi.co — country, ASN, org, lat/lon |
+| Port Scanner | TCP connect — 24 common service ports |
+| CORS Check | OPTIONS preflight with evil origins |
+| Tech Fingerprint | HTML + header parsing — CMS, frameworks, CDN, analytics |
+| Robots / Sitemap | Direct fetch of robots.txt and sitemap.xml |
 
 ---
 
-## 🛡️ Privacy
+## Privacy
 
-- Your API key is saved to **localStorage only** — never sent to any server except Groq
-- The Node.js proxy runs entirely on your local machine
-- No analytics, no tracking, no third-party services
-
----
-
-## 🧑‍💻 Built by
-
-**Kewin** (Salinda Ganganath) — Full-stack developer & IT Manager from Sri Lanka  
-GitHub: [@Kevin-developing](https://github.com/Kevin-developing) · Portfolio: [salinda.gt.tc](http://salinda.gt.tc)
+- API key stored in `.env` on your machine — never sent anywhere except Groq
+- All recon tools run from your Node.js server — no third-party proxies
+- Chat history stored in your local PostgreSQL instance
+- No analytics, no tracking
 
 ---
 
-## 📄 License
+## Built by
 
-MIT — do whatever you want with it.
+**Kewin** (Salinda Ganganath) — Full-stack developer & security researcher, Sri Lanka  
+GitHub: [@Kevin-developing](https://github.com/Kevin-developing) · Alias: Captain Salazar
+
+---
+
+## License
+
+MIT

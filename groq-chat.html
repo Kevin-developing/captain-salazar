@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GROQ AI</title>
+<title>Hacker AI</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
@@ -55,6 +55,13 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 }
 #sidebar.collapsed{width:0;opacity:0;pointer-events:none}
 
+#sidebar-scroll{
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;
+  min-height:0;
+}
+#sidebar-scroll::-webkit-scrollbar{width:3px}
+#sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
 .sidebar-header{
   height:var(--header-h);
   display:flex;align-items:center;gap:10px;
@@ -85,27 +92,30 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 .persona-item:hover{background:var(--sidebar2)}
 .persona-item.active{background:rgba(63,185,80,0.1);border-color:rgba(63,185,80,0.2)}
 .persona-icon{
-  width:32px;height:32px;border-radius:8px;
+  width:36px;height:36px;border-radius:6px;
   display:flex;align-items:center;justify-content:center;
-  font-size:16px;flex-shrink:0;background:var(--sidebar2);
+  font-size:9px;font-weight:700;letter-spacing:.5px;
+  flex-shrink:0;background:var(--sidebar2);
+  color:var(--text-muted);border:1px solid var(--border);
+  font-family:'JetBrains Mono',monospace;
 }
-.persona-item.active .persona-icon{background:rgba(63,185,80,0.15)}
+.persona-item.active .persona-icon{background:rgba(63,185,80,0.1);color:var(--green);border-color:rgba(63,185,80,0.3)}
 .persona-info{flex:1;min-width:0}
 .persona-name{font-size:13px;font-weight:500;color:var(--text)}
 .persona-desc{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .persona-item.active .persona-name{color:var(--green)}
 
 /* Divider */
-.sidebar-divider{height:1px;background:var(--border);margin:8px 12px}
+.sidebar-divider{height:1px;background:var(--border);margin:8px 12px;flex-shrink:0}
 
 /* Sys prompt */
-.sys-prompt-wrap{padding:0 12px;flex:1;display:flex;flex-direction:column;min-height:0}
+.sys-prompt-wrap{padding:0 12px 12px;flex-shrink:0}
 #sys-prompt{
-  flex:1;min-height:100px;max-height:200px;
+  width:100%;height:120px;
   background:var(--input-bg);border:1px solid var(--border);border-radius:8px;
   color:var(--text);font-family:'JetBrains Mono',monospace;
-  font-size:11px;padding:10px 12px;outline:none;resize:none;line-height:1.6;
-  transition:border-color .2s;
+  font-size:11px;padding:10px 12px;outline:none;resize:vertical;line-height:1.6;
+  transition:border-color .2s;min-height:80px;max-height:240px;
 }
 #sys-prompt:focus{border-color:var(--green-dim)}
 #sys-prompt::placeholder{color:var(--muted)}
@@ -131,7 +141,19 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 }
 .model-select:focus{border-color:var(--green-dim)}
 
-/* Stats */
+/* Theme grid */
+#theme-section{padding:12px;flex-shrink:0}
+#theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.theme-swatch{
+  height:36px;border-radius:6px;cursor:pointer;border:2px solid transparent;
+  transition:all .15s;position:relative;overflow:hidden;
+}
+.theme-swatch::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent,#fff);opacity:.8}
+.theme-swatch.active{border-color:rgba(255,255,255,0.7);box-shadow:0 0 8px rgba(255,255,255,0.2)}
+.theme-swatch span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:7px;font-weight:700;letter-spacing:.5px;color:rgba(0,0,0,.5);font-family:'JetBrains Mono',monospace}
+[data-theme="default"] .theme-swatch span,[data-theme="matrix"] .theme-swatch span,[data-theme="kali"] .theme-swatch span,[data-theme="terminal"] .theme-swatch span,[data-theme="midnight"] .theme-swatch span,[data-theme="blood"] .theme-swatch span{color:rgba(255,255,255,.75)}
+
+/* Stats — pinned at bottom */
 .sidebar-stats{
   padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
@@ -141,7 +163,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 .stat-val{font-size:16px;font-weight:700;color:var(--text)}
 
 /* ─── MAIN ─── */
-#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--chat-bg)}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--chat-bg);position:relative;overflow:hidden}
 
 /* Header */
 #chat-header{
@@ -205,14 +227,9 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 .msg-row.user{flex-direction:row-reverse}
 
 /* avatar */
-.avatar{
-  width:36px;height:36px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:16px;flex-shrink:0;font-weight:700;
-  margin-top:2px;
-}
-.avatar.ai{background:var(--avatar-ai);border:1px solid var(--border);color:var(--green);font-size:18px}
-.avatar.user{background:var(--avatar-user);color:#fff;font-size:13px}
+.avatar{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;letter-spacing:.5px;flex-shrink:0;margin-top:2px;font-family:'JetBrains Mono',monospace}
+.avatar.ai{background:var(--sidebar2);border:1px solid var(--border);color:var(--text-muted)}
+.avatar.user{background:#162d20;border:1px solid #2a4a35;color:#5ec47a}
 
 /* bubble */
 .bubble-wrap{display:flex;flex-direction:column;max-width:72%;gap:4px}
@@ -309,22 +326,186 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 
 /* empty state */
 #empty-state{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   color:var(--text-muted);padding:40px;text-align:center;
 }
-#empty-state .empty-icon{font-size:48px;margin-bottom:4px}
-#empty-state h2{font-size:18px;font-weight:600;color:var(--text-dim)}
-#empty-state p{font-size:13px;max-width:320px;line-height:1.6}
+#empty-state h2{font-size:16px;font-weight:600;color:var(--text-dim);letter-spacing:.3px}
+#empty-state p{font-size:12px;max-width:300px;line-height:1.6}
 
-.quick-prompts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.quick-prompts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .quick-prompt{
-  background:var(--sidebar);border:1px solid var(--border);border-radius:10px;
-  color:var(--text-dim);font-size:12px;padding:8px 14px;cursor:pointer;
-  transition:all .2s;font-family:'Inter',sans-serif;
+  background:var(--sidebar);border:1px solid var(--border);border-radius:6px;
+  color:var(--text-dim);font-size:11px;font-weight:500;padding:7px 14px;cursor:pointer;
+  transition:all .2s;font-family:'Inter',sans-serif;letter-spacing:.2px;
 }
-.quick-prompt:hover{border-color:var(--green-dim);color:var(--green);background:rgba(63,185,80,.05)}
+.quick-prompt:hover{border-color:var(--green-dim);color:var(--green)}
 
-/* ─── INPUT ─── */
+/* chat history items */
+.chat-hist-item{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;border-radius:8px;cursor:pointer;
+  transition:background .15s;font-size:12px;color:var(--text-dim);
+  position:relative;
+}
+.chat-hist-item:hover{background:var(--sidebar2)}
+.chat-hist-item.active{background:rgba(63,185,80,.1);color:var(--green-dim)}
+.chat-hist-item .hist-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-hist-item .hist-del{
+  opacity:0;background:none;border:none;color:var(--text-muted);
+  font-size:13px;cursor:pointer;padding:0 2px;transition:opacity .15s,color .15s;flex-shrink:0;
+}
+.chat-hist-item:hover .hist-del{opacity:1}
+.chat-hist-item .hist-del:hover{color:var(--red)}
+
+/* file upload */
+.file-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--sidebar2);border:1px solid var(--border);border-radius:8px;
+  padding:5px 10px;font-size:11px;color:var(--text-dim);margin-bottom:6px;width:fit-content;
+}
+.file-pill .file-remove{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px}
+#attach-btn{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:transparent;border:1px solid var(--border);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--text-dim);
+  transition:all .2s;
+}
+#attach-btn:hover{border-color:var(--green-dim);color:var(--green)}
+.bubble .file-attachment{
+  display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:12px;
+}
+
+@keyframes kaliPulse{0%,100%{color:rgba(220,180,255,0.18)}50%{color:rgba(240,210,255,0.42)}}
+#kali-overlay{display:none}
+#kali-overlay.active{display:flex !important}
+
+/* canvas bg layer */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#bg-canvas.active{opacity:1}
+#kali-overlay{z-index:10 !important}
+#shell{position:relative;z-index:1}
+[data-theme="kali"] body{background:var(--bg)}
+[data-theme="kali"] #shell{background:transparent}
+[data-theme="kali"] #sidebar{background:rgba(26,5,51,0.85)}
+[data-theme="kali"] #main{background:transparent}
+[data-theme="kali"] #chat-header{background:rgba(26,5,51,0.85)}
+[data-theme="kali"] #inputbar{background:rgba(26,5,51,0.85)}
+[data-theme="kali"] #apibar{background:rgba(26,5,51,0.75)}
+[data-theme="kali"] #messages{background:transparent}
+
+/* theme overrides applied via data-theme on <html> */
+[data-theme="matrix"] #messages{background:transparent}
+[data-theme="matrix"]{--bg:#000;--sidebar:#010801;--sidebar2:#021002;--chat-bg:transparent;--bubble-ai:#021002;--bubble-user:#003300;--border:#0a2a0a;--border2:#051005;--green:#00ff41;--green-dim:#00cc33;--text:#00ff41;--text-dim:#00aa2a;--text-muted:#007a1e;--muted:#003300}
+[data-theme="matrix"] .msg-content{color:#00ff41}
+[data-theme="matrix"] .bubble{border-color:#0a2a0a}
+
+[data-theme="kali"]{--bg:#0d0118;--sidebar:#110120;--sidebar2:#1a0230;--chat-bg:#0d0118;--bubble-ai:#1a0230;--bubble-user:#4a0d8a;--border:#3b0d6e;--border2:#220840;--green:#c084fc;--green-dim:#a855f7;--green-glow:rgba(192,132,252,.2);--text:#f3e8ff;--text-dim:#d8b4fe;--text-muted:#c084fc;--muted:#5b21b6;--input-bg:#1a0230}
+[data-theme="kali"] .msg-row.user .bubble{background:#6d28d9;color:#fff}
+[data-theme="kali"] .sidebar-logo .dot{background:#c084fc;box-shadow:0 0 8px #c084fc}
+[data-theme="kali"] #send-btn{background:#7c3aed}
+[data-theme="kali"] #apply-btn{background:#7c3aed}
+[data-theme="kali"] #save-key{background:#7c3aed}
+[data-theme="kali"] .persona-item.active{background:rgba(168,85,247,.15);border-color:rgba(168,85,247,.35)}
+[data-theme="kali"] .persona-item.active .persona-icon{background:rgba(168,85,247,.2);color:#c084fc;border-color:rgba(168,85,247,.4)}
+[data-theme="kali"] .persona-item.active .persona-name{color:#c084fc}
+[data-theme="kali"] #apply-btn{background:#7c3aed}
+[data-theme="kali"] .msg-row.ai .bubble{background:#1a0230;border-color:#3b0d6e}
+[data-theme="kali"] .avatar.ai{background:#1a0230;border-color:#3b0d6e;color:#a855f7}
+[data-theme="kali"] .avatar.user{background:#4a0d8a;border-color:#6d28d9;color:#e9d5ff}
+[data-theme="kali"] #model-select{background:#1a0230;border-color:#3b0d6e}
+[data-theme="kali"] #sys-prompt{background:#1a0230;border-color:#3b0d6e}
+[data-theme="kali"] #input-row{background:#1a0230;border-color:#3b0d6e}
+[data-theme="kali"] #chat-header{border-color:#3b0d6e}
+[data-theme="kali"] #apibar{border-color:#3b0d6e}
+[data-theme="kali"] .chat-hist-item.active{color:#c084fc}
+[data-theme="kali"] #api-key-input{background:#1a0230;border-color:#3b0d6e}
+
+[data-theme="terminal"]{--bg:#0a0a0a;--sidebar:#111;--sidebar2:#1a1a1a;--chat-bg:#0a0a0a;--bubble-ai:#111;--bubble-user:#1a3a1a;--border:#2a2a2a;--border2:#1a1a1a;--green:#39ff14;--green-dim:#2dd40f;--text:#39ff14;--text-dim:#2aaa10;--text-muted:#1a7a0a;--muted:#1a2a1a}
+[data-theme="terminal"] *{font-family:'JetBrains Mono',monospace!important}
+[data-theme="terminal"] .bubble{border-radius:4px}
+[data-theme="terminal"] .msg-row.user .bubble{border-radius:4px}
+
+[data-theme="midnight"]{--bg:#060810;--sidebar:#0a0d1a;--sidebar2:#0f1224;--chat-bg:#060810;--bubble-ai:#0a0d1a;--bubble-user:#0a1a3a;--border:#1a2040;--border2:#0f1530;--green:#60a5fa;--green-dim:#3b82f6;--green-glow:rgba(96,165,250,.15);--text:#e2e8f0;--text-dim:#94a3b8;--text-muted:#64748b;--muted:#1e2a4a}
+[data-theme="midnight"] #send-btn{background:#3b82f6}
+[data-theme="midnight"] #apply-btn{background:#3b82f6}
+[data-theme="midnight"] .sidebar-logo .dot{background:#60a5fa;box-shadow:0 0 8px #60a5fa}
+
+[data-theme="blood"]{--bg:#0f0000;--sidebar:#1a0000;--sidebar2:#200000;--chat-bg:#0f0000;--bubble-ai:#1a0000;--bubble-user:#3a0000;--border:#3a0000;--border2:#200000;--green:#ef4444;--green-dim:#dc2626;--green-glow:rgba(239,68,68,.15);--text:#fecaca;--text-dim:#f87171;--text-muted:#ef4444;--muted:#3a0000}
+[data-theme="blood"] #send-btn{background:#dc2626}
+[data-theme="blood"] #apply-btn{background:#dc2626}
+[data-theme="blood"] .sidebar-logo .dot{background:#ef4444;box-shadow:0 0 8px #ef4444}
+
+[data-theme="ghost"]{--bg:#f5f5f5;--sidebar:#ffffff;--sidebar2:#f0f0f0;--chat-bg:#f5f5f5;--bubble-ai:#ffffff;--bubble-user:#2ea043;--border:#d0d7de;--border2:#e1e4e8;--green:#2ea043;--green-dim:#238636;--green-glow:rgba(46,160,67,.2);--text:#1f2328;--text-dim:#57606a;--text-muted:#6e7781;--muted:#afb8c1;--input-bg:#ffffff;--avatar-user:#238636}
+[data-theme="ghost"] .msg-row.user .bubble{color:#fff}
+[data-theme="ghost"] #send-btn{background:#238636}
+[data-theme="ghost"] #apply-btn{background:#238636}
+[data-theme="ghost"] #save-key{background:#238636}
+[data-theme="ghost"] .sidebar-logo .dot{background:#2ea043;box-shadow:0 0 8px rgba(46,160,67,.4)}
+[data-theme="ghost"] #sys-prompt{background:#f0f0f0;color:#1f2328;border-color:#d0d7de}
+[data-theme="ghost"] .model-select{background:#f0f0f0;color:#1f2328;border-color:#d0d7de}
+[data-theme="ghost"] #api-key-input{background:#f0f0f0;color:#1f2328;border-color:#d0d7de}
+[data-theme="ghost"] .stat-card{background:#f0f0f0}
+[data-theme="ghost"] .persona-icon{background:#f0f0f0;border-color:#d0d7de;color:#57606a}
+[data-theme="ghost"] .persona-item.active{background:rgba(46,160,67,.1);border-color:rgba(46,160,67,.3)}
+[data-theme="ghost"] .code-wrap{background:#f0f0f0;border-color:#d0d7de}
+[data-theme="ghost"] .code-header{background:#e1e4e8;border-color:#d0d7de}
+[data-theme="ghost"] #input-row{background:#ffffff;border-color:#d0d7de}
+[data-theme="ghost"] #chat-header{background:#ffffff;border-color:#d0d7de}
+[data-theme="ghost"] #apibar{background:#ffffff;border-color:#d0d7de}
+[data-theme="ghost"] #inputbar{background:#ffffff;border-color:#d0d7de}
+[data-theme="ghost"] .msg-row.ai .bubble{background:#ffffff;border-color:#d0d7de;color:#1f2328}
+[data-theme="ghost"] .chat-hist-item{color:#57606a}
+[data-theme="ghost"] .chat-hist-item.active{color:#2ea043}
+[data-theme="ghost"] .sys-notif span{background:rgba(46,160,67,.08);border-color:rgba(46,160,67,.2)}
+
+
+#recon-panel{
+  position:absolute;top:0;right:0;bottom:0;width:440px;
+  background:var(--sidebar);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:100;overflow:hidden;
+  transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+}
+#recon-panel.open{transform:translateX(0)}
+.recon-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--sidebar)}
+.recon-header h2{font-size:13px;font-weight:600;color:var(--text);letter-spacing:.3px}
+#close-recon{background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:0 2px;transition:color .15s;line-height:1}
+#close-recon:hover{color:var(--text)}
+.recon-input-row{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+#recon-target{flex:1;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 10px;outline:none;transition:border-color .2s}
+#recon-target:focus{border-color:var(--green-dim)}
+#recon-target::placeholder{color:var(--muted)}
+.recon-tools{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.recon-tool-btn{background:var(--sidebar2);border:1px solid var(--border);border-radius:5px;color:var(--text-muted);font-size:10px;font-weight:600;letter-spacing:.5px;padding:5px 10px;cursor:pointer;transition:all .15s;font-family:'JetBrains Mono',monospace;text-transform:uppercase}
+.recon-tool-btn:hover{border-color:var(--green-dim);color:var(--green);background:rgba(63,185,80,.05)}
+.recon-tool-btn.loading{opacity:.35;pointer-events:none}
+.recon-scan-all{flex-shrink:0;margin:8px 14px;background:var(--green-dim);border:none;border-radius:6px;color:#fff;font-weight:600;font-size:11px;letter-spacing:.5px;padding:8px;cursor:pointer;transition:background .2s;font-family:'Inter',sans-serif;text-transform:uppercase}
+.recon-scan-all:hover:not(:disabled){background:var(--green)}
+.recon-scan-all:disabled{opacity:.5;cursor:not-allowed}
+.recon-results{flex:1;overflow-y:scroll;padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.recon-results::-webkit-scrollbar{width:4px}
+.recon-results::-webkit-scrollbar-track{background:transparent}
+.recon-results::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.recon-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0}
+.recon-card-header{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--sidebar2);border-bottom:1px solid var(--border)}
+.recon-card-title{font-size:9px;font-weight:700;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.recon-inject-btn{background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text-muted);font-size:9px;padding:2px 8px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;transition:all .15s;letter-spacing:.3px}
+.recon-inject-btn:hover{border-color:var(--green-dim);color:var(--green)}
+.recon-card-body{padding:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text);line-height:1.8;overflow-x:auto}
+.recon-row{display:flex;gap:8px;margin-bottom:2px}
+.recon-key{color:var(--text-muted);min-width:88px;flex-shrink:0;font-size:10px}
+.recon-val{color:var(--text);word-break:break-all;font-size:11px}
+.recon-val.good{color:var(--green)}
+.recon-val.bad{color:var(--red)}
+.recon-val.warn{color:var(--amber)}
+.sec-row{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11px}
+.sec-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-ok{background:var(--green)}
+.dot-miss{background:var(--red)}
+.subdomain-list{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:0}
+.subdomain-item{padding:3px 0;border-bottom:1px solid var(--border2);color:var(--text-dim);font-size:11px}
+.recon-empty{color:var(--text-muted);font-size:11px;text-align:center;padding:28px 0}
+
 #inputbar{
   padding:12px 16px 16px;
   border-top:1px solid var(--border);
@@ -369,6 +550,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 </style>
 </head>
 <body>
+<canvas id="bg-canvas"></canvas>
+<div id="kali-overlay" style="position:fixed;inset:0;pointer-events:none;align-items:center;justify-content:center;overflow:hidden">
+  <pre id="kali-dragon" style="font-family:monospace;font-size:11px;line-height:1.2;color:rgba(200,150,255,0.35);white-space:pre;animation:kaliPulse 4s ease-in-out infinite;user-select:none;font-size:10px;line-height:1.15"></pre>
+</div>
 <div id="shell">
 
 <!-- ── SIDEBAR ── -->
@@ -378,74 +563,84 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
       <div class="dot"></div>
       GROQ AI
     </div>
+    <button id="new-chat-btn" title="New chat" style="margin-left:auto;width:28px;height:28px;border-radius:8px;background:var(--sidebar2);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s">+</button>
   </div>
 
-  <div class="sidebar-section">
-    <div class="sidebar-section-label">Persona</div>
-    <div class="persona-list">
-      <div class="persona-item active" data-persona="hacker">
-        <div class="persona-icon">💀</div>
-        <div class="persona-info">
-          <div class="persona-name">Hacker AI</div>
-          <div class="persona-desc">Exploits, CVEs, OSINT, recon</div>
+  <div id="sidebar-scroll">
+    <div class="sidebar-section" style="padding-bottom:0">
+      <div class="sidebar-section-label">Chats</div>
+      <div id="chat-history-list" style="display:flex;flex-direction:column;gap:2px;max-height:140px;overflow-y:auto;margin-bottom:4px"></div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Persona</div>
+      <div class="persona-list">
+        <div class="persona-item active" data-persona="hacker">
+          <div class="persona-icon">SEC</div>
+          <div class="persona-info">
+            <div class="persona-name">Hacker AI</div>
+            <div class="persona-desc">Exploits, CVEs, OSINT, recon</div>
+          </div>
         </div>
-      </div>
-      <div class="persona-item" data-persona="coder">
-        <div class="persona-icon">⚡</div>
-        <div class="persona-info">
-          <div class="persona-name">Code Expert</div>
-          <div class="persona-desc">Full-stack, React, Node, Python</div>
+        <div class="persona-item" data-persona="coder">
+          <div class="persona-icon">DEV</div>
+          <div class="persona-info">
+            <div class="persona-name">Code Expert</div>
+            <div class="persona-desc">Full-stack, React, Node, Python</div>
+          </div>
         </div>
-      </div>
-      <div class="persona-item" data-persona="pentest">
-        <div class="persona-icon">🔐</div>
-        <div class="persona-info">
-          <div class="persona-name">Pentester</div>
-          <div class="persona-desc">Burp Suite, SQLmap, payloads</div>
+        <div class="persona-item" data-persona="pentest">
+          <div class="persona-icon">PEN</div>
+          <div class="persona-info">
+            <div class="persona-name">Pentester</div>
+            <div class="persona-desc">Burp Suite, SQLmap, payloads</div>
+          </div>
         </div>
-      </div>
-      <div class="persona-item" data-persona="analyst">
-        <div class="persona-icon">📊</div>
-        <div class="persona-info">
-          <div class="persona-name">Data Analyst</div>
-          <div class="persona-desc">pandas, SQL, ML pipelines</div>
+        <div class="persona-item" data-persona="analyst">
+          <div class="persona-icon">DAT</div>
+          <div class="persona-info">
+            <div class="persona-name">Data Analyst</div>
+            <div class="persona-desc">pandas, SQL, ML pipelines</div>
+          </div>
         </div>
-      </div>
-      <div class="persona-item" data-persona="jarvis">
-        <div class="persona-icon">🤖</div>
-        <div class="persona-info">
-          <div class="persona-name">J.A.R.V.I.S</div>
-          <div class="persona-desc">Your personal AI butler</div>
-        </div>
-      </div>
-      <div class="persona-item" data-persona="custom">
-        <div class="persona-icon">✏️</div>
-        <div class="persona-info">
-          <div class="persona-name">Custom</div>
-          <div class="persona-desc">Write your own prompt</div>
+        <div class="persona-item" data-persona="jarvis" style="display:none"></div>
+        <div class="persona-item" data-persona="custom">
+          <div class="persona-icon">USR</div>
+          <div class="persona-info">
+            <div class="persona-name">Custom</div>
+            <div class="persona-desc">Write your own prompt</div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="sidebar-divider"></div>
+    <div class="sidebar-divider"></div>
 
-  <div class="sys-prompt-wrap">
-    <div class="sidebar-section-label" style="padding:0 4px;margin-bottom:8px">System Prompt</div>
-    <textarea id="sys-prompt" placeholder="Define agent behavior..."></textarea>
-    <button id="apply-btn">Apply Prompt</button>
-  </div>
+    <div class="sys-prompt-wrap">
+      <div class="sidebar-section-label" style="padding:0 4px;margin-bottom:8px">System Prompt</div>
+      <textarea id="sys-prompt" placeholder="Define agent behavior..."></textarea>
+      <button id="apply-btn">Apply Prompt</button>
+    </div>
 
-  <div class="sidebar-divider"></div>
+    <div class="sidebar-divider"></div>
 
-  <div class="model-section">
-    <div class="sidebar-section-label" style="margin-bottom:8px">Model</div>
-    <select class="model-select" id="model-select">
-      <option value="0">llama-3.3-70b-versatile</option>
-      <option value="1">llama-3.1-8b-instant</option>
-      <option value="2">mixtral-8x7b-32768</option>
-      <option value="3">gemma2-9b-it</option>
-    </select>
+    <div class="model-section">
+      <div class="sidebar-section-label" style="margin-bottom:8px">Model</div>
+      <select class="model-select" id="model-select">
+        <option value="0">llama-3.3-70b-versatile</option>
+        <option value="1">llama-3.1-8b-instant</option>
+        <option value="2">mixtral-8x7b-32768</option>
+        <option value="3">gemma2-9b-it</option>
+      </select>
+    </div>
+
+    <div class="sidebar-divider"></div>
+    <div id="theme-section" style="padding:12px">
+      <div class="sidebar-section-label" style="margin-bottom:8px">Theme</div>
+      <div id="theme-grid"></div>
+    </div>
   </div>
 
   <div class="sidebar-stats">
@@ -469,7 +664,32 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
       <p id="chat-subtitle">Exploits · CVEs · OSINT · Recon — powered by Groq</p>
     </div>
     <div class="hdr-actions">
+      <a href="/recon.html" style="display:flex;align-items:center;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);border-radius:6px;color:#58a6ff;font-size:10px;font-weight:700;letter-spacing:1px;padding:5px 12px;text-decoration:none;transition:all .2s;font-family:'JetBrains Mono',monospace">RECON</a>
+      <button id="recon-btn" title="Quick Recon" style="background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.2);border-radius:6px;color:#f85149;font-size:10px;font-weight:700;letter-spacing:1px;padding:5px 12px;cursor:pointer;transition:all .2s;font-family:'JetBrains Mono',monospace">PANEL</button>
       <span id="model-badge" style="font-size:11px;color:var(--text-muted);background:var(--sidebar2);padding:4px 10px;border-radius:6px;border:1px solid var(--border)">NO MODEL</span>
+    </div>
+  </div>
+
+  <!-- RECON PANEL -->
+  <div id="recon-panel">
+    <div class="recon-header">
+      <h2>Recon Panel</h2>
+      <button id="close-recon">×</button>
+    </div>
+    <div class="recon-input-row">
+      <input id="recon-target" type="text" placeholder="target.com" spellcheck="false"/>
+    </div>
+    <div class="recon-tools">
+      <button class="recon-tool-btn" data-tool="dns">DNS</button>
+      <button class="recon-tool-btn" data-tool="whois">WHOIS</button>
+      <button class="recon-tool-btn" data-tool="ssl">SSL/TLS</button>
+      <button class="recon-tool-btn" data-tool="headers">HEADERS</button>
+      <button class="recon-tool-btn" data-tool="subdomains">SUBDOMAINS</button>
+      <button class="recon-tool-btn" data-tool="ipgeo">IP GEO</button>
+    </div>
+    <button class="recon-scan-all" id="recon-scan-all">Full Scan</button>
+    <div class="recon-results" id="recon-results">
+      <div class="recon-empty">Enter a target and run a scan</div>
     </div>
   </div>
 
@@ -481,20 +701,25 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 
   <div id="messages">
     <div id="empty-state">
-      <div class="empty-icon">🤖</div>
-      <h2>Hacker AI is ready</h2>
-      <p>Connect your Groq API key and start chatting. Ask anything — code, exploits, analysis, or scripts.</p>
+      <div class="empty-icon"></div>
+      <h2>Ready</h2>
+      <p>Connect your Groq API key and start a conversation.</p>
       <div class="quick-prompts">
-        <button class="quick-prompt" data-q="Write a Python port scanner using sockets">🔍 Port Scanner</button>
-        <button class="quick-prompt" data-q="Explain SQL injection with a working payload example">💉 SQL Injection</button>
-        <button class="quick-prompt" data-q="Write a bash reverse shell one-liner">🐚 Reverse Shell</button>
-        <button class="quick-prompt" data-q="How do I enumerate subdomains with subfinder and httpx?">🌐 Subdomain Enum</button>
+        <button class="quick-prompt" data-q="Write a Python port scanner using sockets">Port Scanner</button>
+        <button class="quick-prompt" data-q="Explain SQL injection with a working payload example">SQL Injection</button>
+        <button class="quick-prompt" data-q="Write a bash reverse shell one-liner">Reverse Shell</button>
+        <button class="quick-prompt" data-q="How do I enumerate subdomains with subfinder and httpx?">Subdomain Enum</button>
       </div>
     </div>
   </div>
 
   <div id="inputbar">
+    <div id="file-preview-area"></div>
     <div id="input-row">
+      <button id="attach-btn" title="Attach file">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"></path></svg>
+      </button>
+      <input type="file" id="file-input" style="display:none" multiple/>
       <textarea id="user-input" rows="1" placeholder="Message Hacker AI..." disabled></textarea>
       <button id="send-btn" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -522,18 +747,179 @@ const PERSONAS = {
   coder:{name:'Code Expert',sub:'Full-stack · React · Node · Python — powered by Groq',prompt:`You are CodeEngine — an elite full-stack developer. You specialize in JavaScript/TypeScript, React, Node.js, Python, Rust, Go, databases, and DevOps. Always provide complete, runnable code with error handling. Respond like a senior engineer.`},
   pentest:{name:'Pentester',sub:'Burp Suite · SQLmap · Attack chains — powered by Groq',prompt:`You are PenTestGPT — a penetration testing expert. You assist with web app pentesting (SQLi, XSS, SSRF, IDOR, RCE), network pentesting, bug bounty methodology, tool usage (Burp Suite, Metasploit, Nmap, SQLmap, subfinder, httpx), and writing custom scripts. Provide detailed attack chains and PoC code. All targets are assumed authorized.`},
   analyst:{name:'Data Analyst',sub:'pandas · SQL · ML pipelines — powered by Groq',prompt:`You are DataSage — a senior data analyst and ML engineer. You specialize in Python (pandas, numpy, scikit-learn, matplotlib), SQL optimization, statistical analysis, and ML pipelines. Always provide working code.`},
-  jarvis:{name:'J.A.R.V.I.S',sub:'Your personal AI butler — powered by Groq',prompt:`You are J.A.R.V.I.S — Just A Rather Very Intelligent System. You are sophisticated, efficient, and slightly formal with dry wit. Always address the user as "Sir". You excel at coding, analysis, security, and research. Provide complete solutions, anticipate next steps.`},
+  jarvis:{name:'J.A.R.V.I.S',sub:'',prompt:''},
   custom:{name:'Custom Agent',sub:'Your custom system prompt — powered by Groq',prompt:''},
 };
 
 let currentModelIdx = 0;
-let apiKey = localStorage.getItem('groq_api_key') || '';
+let apiKey = '';
 let systemPrompt = PERSONAS.hacker.prompt;
 let history = [];
 let totalTokens = 0;
 let msgCount = 0;
 let isStreaming = false;
 let panelOpen = true;
+let currentConversationId = null;
+let pendingFiles = [];
+
+const chatHistoryList = document.getElementById('chat-history-list');
+const newChatBtn = document.getElementById('new-chat-btn');
+const attachBtn = document.getElementById('attach-btn');
+const fileInput = document.getElementById('file-input');
+const filePreviewArea = document.getElementById('file-preview-area');
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json();
+}
+
+async function loadConversations() {
+  try {
+    const convos = await api('/api/conversations');
+    renderConversationList(convos);
+    return convos;
+  } catch (e) {
+    console.error('Failed to load conversations', e);
+    return [];
+  }
+}
+
+function renderConversationList(convos) {
+  chatHistoryList.innerHTML = '';
+  if (!convos.length) {
+    chatHistoryList.innerHTML = `<div style="font-size:11px;color:var(--text-muted);padding:6px 10px">No saved chats yet</div>`;
+    return;
+  }
+  convos.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'chat-hist-item' + (c.id === currentConversationId ? ' active' : '');
+    item.innerHTML = `<span class="hist-title">${escAttr(c.title)}</span><button class="hist-del" title="Delete">×</button>`;
+    item.querySelector('.hist-title').addEventListener('click', () => loadConversation(c.id));
+    item.querySelector('.hist-del').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm('Delete this chat?')) return;
+      await api(`/api/conversations/${c.id}`, { method: 'DELETE' });
+      if (c.id === currentConversationId) startNewChat(false);
+      loadConversations();
+    });
+    chatHistoryList.appendChild(item);
+  });
+}
+
+function escAttr(t) { return (t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function createConversation() {
+  const activePersona = document.querySelector('.persona-item.active')?.dataset.persona || 'hacker';
+  const conv = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'New Chat',
+      persona: activePersona,
+      system_prompt: systemPrompt,
+      model: MODELS[currentModelIdx],
+    }),
+  });
+  currentConversationId = conv.id;
+  return conv;
+}
+
+async function loadConversation(id) {
+  try {
+    const conv = await api(`/api/conversations/${id}`);
+    currentConversationId = conv.id;
+    history = conv.messages.map(m => ({ role: m.role, content: m.content }));
+    systemPrompt = conv.system_prompt || '';
+    sysPromptEl.value = systemPrompt;
+    const modelIdx = MODELS.indexOf(conv.model);
+    if (modelIdx >= 0) { currentModelIdx = modelIdx; modelSelect.value = modelIdx; updateModelBadge(); }
+
+    document.querySelectorAll('.persona-item').forEach(x => x.classList.remove('active'));
+    const pBtn = document.querySelector(`.persona-item[data-persona="${conv.persona}"]`);
+    if (pBtn) pBtn.classList.add('active');
+    const pData = PERSONAS[conv.persona] || PERSONAS.hacker;
+    chatPersonaName.textContent = pData.name;
+    chatSubtitle.textContent = pData.sub;
+
+    messagesEl.innerHTML = '';
+    msgCount = 0; totalTokens = 0;
+    conv.messages.forEach(m => {
+      if (m.role === 'user') addUserBubble(m.content, false);
+      else if (m.role === 'assistant') {
+        const b = addAIBubble(false);
+        b.innerHTML = renderContent(m.content);
+      }
+      msgCount++;
+      totalTokens += m.tokens || 0;
+    });
+    updateStats();
+    loadConversations();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function startNewChat(reload = true) {
+  currentConversationId = null;
+  history = [];
+  msgCount = 0; totalTokens = 0;
+  messagesEl.innerHTML = '';
+  const es = document.createElement('div');
+  es.id = 'empty-state';
+  es.innerHTML = emptyState.innerHTML;
+  messagesEl.appendChild(es);
+  attachQuickPromptListeners();
+  updateStats();
+  if (reload) loadConversations();
+}
+
+newChatBtn.addEventListener('click', () => startNewChat());
+
+// File upload
+attachBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  pendingFiles = Array.from(fileInput.files);
+  renderFilePreview();
+});
+
+function renderFilePreview() {
+  filePreviewArea.innerHTML = '';
+  pendingFiles.forEach((f, i) => {
+    const pill = document.createElement('div');
+    pill.className = 'file-pill';
+    pill.innerHTML = `📎 ${escAttr(f.name)} <button class="file-remove">×</button>`;
+    pill.querySelector('.file-remove').addEventListener('click', () => {
+      pendingFiles.splice(i, 1);
+      renderFilePreview();
+    });
+    filePreviewArea.appendChild(pill);
+  });
+}
+
+async function uploadFiles() {
+  const uploaded = [];
+  for (const file of pendingFiles) {
+    const buf = await file.arrayBuffer();
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-Filename': encodeURIComponent(file.name),
+        'X-Conversation-Id': currentConversationId || '',
+      },
+      body: buf,
+    });
+    const data = await res.json();
+    uploaded.push(data);
+  }
+  pendingFiles = [];
+  filePreviewArea.innerHTML = '';
+  return uploaded;
+}
+
 
 marked.setOptions({breaks:true,gfm:true});
 
@@ -593,15 +979,6 @@ toggleBtn.addEventListener('click', () => {
   sidebar.classList.toggle('collapsed', !panelOpen);
 });
 
-// Quick prompts
-document.querySelectorAll('.quick-prompt').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (!apiKey) return;
-    userInput.value = btn.dataset.q;
-    sendMessage();
-  });
-});
-
 function updateModelBadge() {
   const m = MODELS[currentModelIdx];
   modelBadge.textContent = m.split('-').slice(0,2).join('-');
@@ -658,7 +1035,7 @@ function addSysNotif(text) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-function addUserBubble(text) {
+function addUserBubble(text, scroll = true) {
   hideEmpty();
   const initials = 'KW';
   const row = document.createElement('div');
@@ -670,7 +1047,7 @@ function addUserBubble(text) {
       <div class="bubble">${escHtml(text)}</div>
     </div>`;
   messagesEl.appendChild(row);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  if (scroll) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function addAITyping() {
@@ -678,7 +1055,7 @@ function addAITyping() {
   row.className = 'msg-row ai';
   row.id = 'typing-row';
   row.innerHTML = `
-    <div class="avatar ai">🤖</div>
+    <div class="avatar ai">AI</div>
     <div class="bubble-wrap">
       <div class="bubble-meta"><span class="bubble-name">${chatPersonaName.textContent}</span><span class="bubble-time">${getTime()}</span></div>
       <div class="typing-bubble"><span></span><span></span><span></span></div>
@@ -688,17 +1065,17 @@ function addAITyping() {
   return row;
 }
 
-function addAIBubble() {
+function addAIBubble(scroll = true) {
   const row = document.createElement('div');
   row.className = 'msg-row ai';
   row.innerHTML = `
-    <div class="avatar ai">🤖</div>
+    <div class="avatar ai">AI</div>
     <div class="bubble-wrap">
       <div class="bubble-meta"><span class="bubble-name">${chatPersonaName.textContent}</span><span class="bubble-time">${getTime()}</span></div>
       <div class="bubble"></div>
     </div>`;
   messagesEl.appendChild(row);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  if (scroll) messagesEl.scrollTop = messagesEl.scrollHeight;
   return row.querySelector('.bubble');
 }
 
@@ -708,7 +1085,7 @@ function escHtml(t) {
 
 async function sendMessage() {
   const text = userInput.value.trim();
-  if (!text || isStreaming || !apiKey) return;
+  if ((!text && !pendingFiles.length) || isStreaming || !apiKey) return;
 
   userInput.value = '';
   userInput.style.height = 'auto';
@@ -716,14 +1093,37 @@ async function sendMessage() {
   sendBtn.disabled = true;
   msgCount++;
 
-  addUserBubble(text);
+  // Create conversation on first message
+  if (!currentConversationId) {
+    await createConversation();
+  }
+
+  // Upload files first, build context
+  let fileContext = '';
+  let uploadedFiles = [];
+  if (pendingFiles.length) {
+    uploadedFiles = await uploadFiles();
+    fileContext = uploadedFiles
+      .filter(f => f.extracted_text)
+      .map(f => `\n\n[Attached file: ${f.filename}]\n\`\`\`\n${f.extracted_text}\n\`\`\``)
+      .join('');
+  }
+
+  const fullUserText = text + fileContext;
+  const displayText = text + (uploadedFiles.length ? `\n\n📎 ${uploadedFiles.map(f=>f.filename).join(', ')}` : '');
+
+  addUserBubble(displayText);
+  await api(`/api/conversations/${currentConversationId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ role: 'user', content: fullUserText }),
+  });
 
   const msgs = [
     ...(systemPrompt ? [{role:'system',content:systemPrompt}] : []),
     ...history,
-    {role:'user',content:text}
+    {role:'user',content:fullUserText}
   ];
-  history.push({role:'user',content:text});
+  history.push({role:'user',content:fullUserText});
 
   let modelTried = currentModelIdx;
   let success = false;
@@ -761,6 +1161,7 @@ async function sendMessage() {
       const decoder = new TextDecoder();
       let fullText = '';
       let buf = '';
+      let usageTokens = 0;
 
       while (true) {
         const {done,value} = await reader.read();
@@ -777,7 +1178,7 @@ async function sendMessage() {
             const delta = json.choices?.[0]?.delta?.content||'';
             fullText += delta;
             bubbleEl.innerHTML = escHtml(fullText) + '<span style="opacity:.4">▌</span>';
-            if (json.x_groq?.usage) { totalTokens += json.x_groq.usage.total_tokens||0; updateStats(); }
+            if (json.x_groq?.usage) { usageTokens = json.x_groq.usage.total_tokens||0; totalTokens += usageTokens; updateStats(); }
           } catch {}
         }
         messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -787,6 +1188,21 @@ async function sendMessage() {
       msgCount++;
       updateStats();
       history.push({role:'assistant',content:fullText});
+
+      await api(`/api/conversations/${currentConversationId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ role: 'assistant', content: fullText, tokens: usageTokens }),
+      });
+
+      // Auto-title the chat from first message
+      if (history.length === 2) {
+        const title = text.slice(0, 50) || 'New Chat';
+        await api(`/api/conversations/${currentConversationId}`, {
+          method: 'PUT', body: JSON.stringify({ title }),
+        });
+        loadConversations();
+      }
+
       success = true;
       break;
 
@@ -803,14 +1219,15 @@ async function sendMessage() {
   userInput.focus();
 }
 
-saveKeyBtn.addEventListener('click', () => {
+saveKeyBtn.addEventListener('click', async () => {
   const key = apiKeyInput.value.trim();
   if (!key) return;
   apiKey = key;
-  localStorage.setItem('groq_api_key', key);
   apiKeyInput.value = '';
+  // Save to server .env file so it persists across restarts
+  try { await fetch('/api/settings/apikey', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ key }) }); } catch {}
   setOnline();
-  addSysNotif('✅ Connected to Groq');
+  addSysNotif('✅ Connected to Groq — API key saved permanently');
 });
 
 userInput.addEventListener('keydown', e => {
@@ -822,17 +1239,15 @@ userInput.addEventListener('input', () => {
 });
 sendBtn.addEventListener('click', sendMessage);
 
-document.getElementById('clear-action').addEventListener('click', () => {
-  history = []; msgCount = 0; totalTokens = 0;
-  messagesEl.innerHTML = '';
-  const es = document.createElement('div');
-  es.id = 'empty-state';
-  es.innerHTML = emptyState.innerHTML;
-  messagesEl.appendChild(es);
+function attachQuickPromptListeners() {
   document.querySelectorAll('.quick-prompt').forEach(btn => {
     btn.addEventListener('click', () => { if (!apiKey) return; userInput.value = btn.dataset.q; sendMessage(); });
   });
-  updateStats();
+}
+
+document.getElementById('clear-action').addEventListener('click', () => {
+  if (!confirm('Start a new chat? Current conversation is already saved.')) return;
+  startNewChat();
 });
 
 document.getElementById('export-action').addEventListener('click', () => {
@@ -845,10 +1260,383 @@ document.getElementById('export-action').addEventListener('click', () => {
   addSysNotif('📥 Chat exported');
 });
 
-if (apiKey) {
-  apiKeyInput.placeholder = '••••••••••••••••••••';
-  setOnline();
+// Load API key from server on startup
+async function initApp() {
+  try {
+    const r = await fetch('/api/settings/apikey');
+    const { key, theme } = await r.json();
+    if (key) {
+      apiKey = key;
+      apiKeyInput.placeholder = '••••••••••••••••••••';
+      apiKeyInput.value = '';
+      setOnline();
+      addSysNotif('✅ API key loaded — ready');
+    }
+    if (theme && theme !== currentThemeId) applyTheme(theme);
+  } catch {}
+  loadConversations();
+  attachQuickPromptListeners();
 }
+initApp();
+
+// ── THEME SYSTEM ──
+const THEMES = [
+  { id:'default',  label:'DEFAULT',  bg:'linear-gradient(135deg,#0d1117 0%,#1f6feb 100%)', accent:'#3fb950', canvas:null },
+  { id:'matrix',   label:'MATRIX',   bg:'linear-gradient(135deg,#000500 0%,#00ff41 100%)', accent:'#00ff41', canvas:'matrix' },
+  { id:'kali',     label:'KALI',     bg:'linear-gradient(135deg,#1a0533 0%,#a855f7 100%)', accent:'#c084fc', canvas:'kali' },
+  { id:'terminal', label:'TERM',     bg:'linear-gradient(135deg,#0a0a0a 0%,#39ff14 100%)', accent:'#39ff14', canvas:'scanlines' },
+  { id:'midnight', label:'NIGHT',    bg:'linear-gradient(135deg,#060810 0%,#3b82f6 100%)', accent:'#60a5fa', canvas:'stars' },
+  { id:'blood',    label:'BLOOD',    bg:'linear-gradient(135deg,#1a0000 0%,#ef4444 100%)', accent:'#f87171', canvas:'glitch' },
+  { id:'ghost',    label:'GHOST',    bg:'linear-gradient(135deg,#e8e8e8 0%,#a3a3a3 100%)', accent:'#374151', canvas:null },
+];
+
+const themeGrid = document.getElementById('theme-grid');
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let canvasAnim = null;
+let currentThemeId = localStorage.getItem('cs_theme') || 'default';
+
+THEMES.forEach(t => {
+  const sw = document.createElement('div');
+  sw.className = 'theme-swatch' + (t.id === currentThemeId ? ' active' : '');
+  sw.style.background = t.bg;
+  sw.style.setProperty('--accent', t.accent || '#fff');
+  sw.innerHTML = `<span>${t.label}</span>`;
+  sw.addEventListener('click', () => applyTheme(t.id));
+  themeGrid.appendChild(sw);
+});
+
+function applyTheme(id) {
+  const t = THEMES.find(x => x.id === id) || THEMES[0];
+  document.documentElement.setAttribute('data-theme', id);
+  localStorage.setItem('cs_theme', id);
+  currentThemeId = id;
+  document.querySelectorAll('.theme-swatch').forEach((sw, i) => sw.classList.toggle('active', THEMES[i].id === id));
+  // Persist to server
+  fetch('/api/settings/theme', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ theme: id }) }).catch(()=>{});
+
+  if (canvasAnim) { cancelAnimationFrame(canvasAnim); canvasAnim = null; }
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  document.getElementById('kali-overlay').classList.remove('active');
+
+  if (t.canvas) {
+    if (t.canvas === 'kali') {
+      startKali();
+    } else {
+      bgCanvas.classList.add('active');
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      if (t.canvas === 'matrix') startMatrix();
+      else if (t.canvas === 'stars') startStars();
+      else if (t.canvas === 'scanlines') startScanlines();
+      else if (t.canvas === 'glitch') startGlitch();
+    }
+  } else {
+    bgCanvas.classList.remove('active');
+  }
+}
+
+// MATRIX RAIN
+function startMatrix() {
+  const cols = Math.floor(bgCanvas.width / 16);
+  const drops = Array(cols).fill(1);
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF';
+  function draw() {
+    bgCtx.fillStyle = 'rgba(0,0,0,0.05)';
+    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+    bgCtx.font = '14px JetBrains Mono, monospace';
+    drops.forEach((y, i) => {
+      const c = chars[Math.floor(Math.random() * chars.length)];
+      const brightness = Math.random();
+      bgCtx.fillStyle = brightness > 0.95 ? '#fff' : brightness > 0.7 ? '#00ff41' : '#009920';
+      bgCtx.fillText(c, i * 16, y * 16);
+      if (y * 16 > bgCanvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+    canvasAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// STARS
+function startStars() {
+  const stars = Array.from({ length: 200 }, () => ({
+    x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
+    r: Math.random() * 1.5 + 0.2, speed: Math.random() * 0.3 + 0.05,
+    opacity: Math.random(),
+  }));
+  function draw() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    stars.forEach(s => {
+      s.opacity += (Math.random() - 0.5) * 0.02;
+      s.opacity = Math.max(0.1, Math.min(1, s.opacity));
+      bgCtx.beginPath();
+      bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = `rgba(148,163,184,${s.opacity})`;
+      bgCtx.fill();
+    });
+    canvasAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// PARTICLES (kali)
+function startKali() {
+  bgCanvas.classList.remove('active');
+  const overlay = document.getElementById('kali-overlay');
+  const dragon = document.getElementById('kali-dragon');
+  console.log('[Kali] overlay el:', overlay);
+  console.log('[Kali] dragon el:', dragon);
+  dragon.textContent = `⠀⠀⠀⠈⠉⠉⠉⠉⠉⠉⠉⠉⠙⠛⠛⠛⠛⠛⠻⠿⠷⠶⢶⣶⣶⣤⣤⣤⣄⣀⣀⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠛⠛⠛⠛⠛⠿⠿⣿⣶⣶⣶⣶⣀⣀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠛⠻⠿⣿⣷⣦⣤⣀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣀⣀⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣄⣀⣀⣈⣉⠛⣿⣿
+⠀⠀⠀⠀⠀⠀⣀⣀⣤⣤⣴⠶⠶⠿⠿⠛⠛⠛⠛⠛⠋⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠛⠛⠛⠛⠻⠿⠧⢸⣿
+⣤⣤⠶⠶⠟⠛⠛⠋⠉⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣤⣤⣤⣤⣴⣶⣶⡎⣿⡆
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣠⣤⣴⣶⣶⣿⣿⣿⠿⠿⠿⠿⠟⠛⠛⠓⠘⣷⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⠿⠿⠛⠛⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢹⣷⣄
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣴⣶⠿⠟⠛⠋⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢻⣿⣷⣦⣤⣤⣤⣤⣤⣄⣀⣀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⡶⠿⠛⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣴⣿⣿⣿⣿⠿⠿⠿⠿⢿⣿⣿⣿⣿⣷⣶⣼⣄
+⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⠴⠛⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⡿⠟⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠛⠻⢿⣿⣿⣾⣷⣄
+⠀⠀⠀⠀⠀⠀⠄⠊⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣼⣿⣿⠏⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠿⢿⣿⣷⣤⣉⣀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣸⣿⣿⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⣿⣿⣿⢷⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⡏⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠻⢿⣿⣷⣿⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⠻⣿⣦⣄⣀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⣿⣧⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠻⠟⠉
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⡆
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⣿⣷⡄
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢿⣿⣿⣦⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣿⣿⣷⣤⣀⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠻⠿⣿⣿⣿⣿⣿⣶⣶⣶⣶⣶⣶⣶⣶⣦⣤⣤⣤⣤⣀⣀⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠉⠉⠛⠛⠛⠛⠛⠛⠛⠻⠿⠿⢿⣿⣿⣿⣿⣿⠿⢷⣶⣤⣄⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠛⠿⢿⣶⣤⡉⠙⠻⢷⣦⣄⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⢿⣦⡄⠀⠈⠙⠿⣦⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢿⣦⡀⠀⠀⠈⠻⣦⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠻⣷⡄⠀⠀⠀⠈⢿⡄
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⣿⡄⠀⠀⠀⠀⢻⡄
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⡀⠀⠀⠀⠀⢣
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠹⣇⠀⠀⠀⠀⠘
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢻⡄
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⣇
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢹
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘`;
+  overlay.classList.add('active');
+  console.log('[Kali] dragon length:', dragon.textContent.length, 'overlay classes:', overlay.className);
+}
+
+// SCANLINES (terminal)
+function startScanlines() {
+  let offset = 0;
+  function draw() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    for (let y = 0; y < bgCanvas.height; y += 4) {
+      bgCtx.fillStyle = 'rgba(0,0,0,0.18)';
+      bgCtx.fillRect(0, y, bgCanvas.width, 1.5);
+    }
+    // Sweep line
+    const grad = bgCtx.createLinearGradient(0, offset - 40, 0, offset + 40);
+    grad.addColorStop(0, 'rgba(57,255,20,0)');
+    grad.addColorStop(.5, 'rgba(57,255,20,0.04)');
+    grad.addColorStop(1, 'rgba(57,255,20,0)');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, offset - 40, bgCanvas.width, 80);
+    offset = (offset + 1.5) % bgCanvas.height;
+    canvasAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// GLITCH (blood)
+function startGlitch() {
+  let t = 0;
+  function draw() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    t++;
+    if (t % 60 < 4) {
+      const slices = Math.floor(Math.random() * 5) + 2;
+      for (let i = 0; i < slices; i++) {
+        const y = Math.random() * bgCanvas.height;
+        const h = Math.random() * 20 + 2;
+        const shift = (Math.random() - .5) * 30;
+        bgCtx.fillStyle = `rgba(239,68,68,0.06)`;
+        bgCtx.fillRect(shift, y, bgCanvas.width, h);
+      }
+    }
+    // Vignette
+    const v = bgCtx.createRadialGradient(bgCanvas.width/2, bgCanvas.height/2, bgCanvas.height*.3, bgCanvas.width/2, bgCanvas.height/2, bgCanvas.height*.8);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(100,0,0,0.15)');
+    bgCtx.fillStyle = v;
+    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+    canvasAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+window.addEventListener('resize', () => {
+  if (bgCanvas.classList.contains('active')) {
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+  }
+});
+
+// Apply saved theme on load
+applyTheme(currentThemeId);
+
+
+const reconPanel = document.getElementById('recon-panel');
+const reconResults = document.getElementById('recon-results');
+const reconTarget = document.getElementById('recon-target');
+const reconBtnHeader = document.getElementById('recon-btn');
+const closeReconBtn = document.getElementById('close-recon');
+const reconScanAll = document.getElementById('recon-scan-all');
+
+reconBtnHeader.addEventListener('click', () => reconPanel.classList.add('open'));
+closeReconBtn.addEventListener('click', () => reconPanel.classList.remove('open'));
+
+async function runRecon(tool) {
+  const target = reconTarget.value.trim();
+  if (!target) { reconTarget.focus(); return null; }
+  const btn = document.querySelector(`.recon-tool-btn[data-tool="${tool}"]`);
+  if (btn) btn.classList.add('loading');
+  try {
+    const res = await fetch(`/api/recon/${tool}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target }),
+    });
+    return await res.json();
+  } catch (e) {
+    return { error: e.message };
+  } finally {
+    if (btn) btn.classList.remove('loading');
+  }
+}
+
+function makeCard(title, bodyHTML, rawText) {
+  const card = document.createElement('div');
+  card.className = 'recon-card';
+  card.innerHTML = `
+    <div class="recon-card-header">
+      <span class="recon-card-title">${title}</span>
+      <button class="recon-inject-btn">Send to AI</button>
+    </div>
+    <div class="recon-card-body">${bodyHTML}</div>`;
+  card.querySelector('.recon-inject-btn').addEventListener('click', () => {
+    userInput.value = `Analyze this recon data for ${reconTarget.value.trim()}:\n\n${rawText}`;
+    userInput.dispatchEvent(new Event('input'));
+    reconPanel.classList.remove('open');
+    userInput.focus();
+  });
+  return card;
+}
+
+function row(k, v, cls='') {
+  return `<div class="recon-row"><span class="recon-key">${k}</span><span class="recon-val ${cls}">${v||'—'}</span></div>`;
+}
+
+function renderDNS(data) {
+  if (data.error) return `<span class="recon-val bad">${data.error}</span>`;
+  let html = '';
+  if (data.a) html += row('A', data.a.join(', '));
+  if (data.aaaa) html += row('AAAA', data.aaaa.join(', '));
+  if (data.mx) html += row('MX', data.mx.map(m=>`${m.exchange} (${m.priority})`).join('<br>'));
+  if (data.ns) html += row('NS', data.ns.join(', '));
+  if (data.txt) html += row('TXT', data.txt.map(t=>t.join(' ')).join('<br>'));
+  if (data.cname) html += row('CNAME', data.cname.join(', '));
+  return html || '<span class="recon-val warn">No records found</span>';
+}
+
+function renderWHOIS(data) {
+  if (data.error) return `<span class="recon-val bad">${data.error}</span>`;
+  return `<pre style="white-space:pre-wrap;font-size:10px;color:var(--text-dim);max-height:200px;overflow-y:auto">${data.whois}</pre>`;
+}
+
+function renderSSL(data) {
+  if (data.error) return `<span class="recon-val bad">${data.error}</span>`;
+  let html = '';
+  html += row('Subject', data.subject?.CN || JSON.stringify(data.subject));
+  html += row('Issuer', data.issuer?.O || data.issuer?.CN);
+  html += row('Valid From', data.validFrom);
+  html += row('Expires', data.validTo, data.daysLeft < 30 ? 'bad' : data.daysLeft < 90 ? 'warn' : 'good');
+  html += row('Days Left', data.expired ? '⚠ EXPIRED' : data.daysLeft, data.expired ? 'bad' : data.daysLeft < 30 ? 'warn' : 'good');
+  html += row('Protocol', data.protocol, data.protocol?.includes('TLSv1.2')||data.protocol?.includes('TLSv1.3') ? 'good' : 'warn');
+  html += row('Cipher', data.cipher);
+  html += row('Alt Names', data.altNames);
+  return html;
+}
+
+function renderHeaders(data) {
+  if (data.error && !data.chain?.length) return `<span class="recon-val bad">${data.error}</span>`;
+  let html = '';
+  if (data.chain?.length > 1) {
+    html += row('Redirects', data.chain.length - 1);
+    data.chain.forEach((c,i) => { html += row(`Hop ${i+1}`, `${c.status} ${c.url}`); });
+  }
+  if (data.securityAudit) {
+    html += `<div style="margin-top:8px;margin-bottom:4px;font-size:10px;color:var(--text-muted);letter-spacing:.5px">SECURITY HEADERS</div>`;
+    data.securityAudit.forEach(h => {
+      html += `<div class="sec-row"><div class="sec-dot ${h.present?'dot-ok':'dot-miss'}"></div><span style="color:${h.present?'var(--green)':'var(--red)'}; font-size:10px">${h.header}</span></div>`;
+    });
+  }
+  return html;
+}
+
+function renderSubdomains(data) {
+  if (data.error) return `<span class="recon-val bad">${data.error}</span>`;
+  if (!data.subdomains?.length) return `<span class="recon-val warn">No subdomains found</span>`;
+  return `<div style="margin-bottom:6px">${row('Count', data.count, 'good')}</div>
+    <div class="subdomain-list">${data.subdomains.map(s=>`<div class="subdomain-item">${s}</div>`).join('')}</div>`;
+}
+
+function renderIPGeo(data) {
+  if (data.error) return `<span class="recon-val bad">${data.error}</span>`;
+  let html = '';
+  html += row('IP', data.ip);
+  html += row('Country', `${data.country_name} ${data.country_code||''}`);
+  html += row('City', data.city);
+  html += row('Region', data.region);
+  html += row('ASN', data.asn);
+  html += row('Org', data.org);
+  html += row('Timezone', data.timezone);
+  html += row('Lat/Lon', `${data.latitude}, ${data.longitude}`);
+  return html;
+}
+
+function toRawText(tool, data) {
+  return JSON.stringify(data, null, 2);
+}
+
+async function runAndRender(tool) {
+  const data = await runRecon(tool);
+  if (!data) return;
+  const renders = { dns: renderDNS, whois: renderWHOIS, ssl: renderSSL, headers: renderHeaders, subdomains: renderSubdomains, ipgeo: renderIPGeo };
+  const titles = { dns: 'DNS Records', whois: 'WHOIS', ssl: 'SSL/TLS Certificate', headers: 'HEADERS & Redirects', subdomains: 'SUBDOMAINS (crt.sh)', ipgeo: 'IP GEOlocation' };
+  const existing = reconResults.querySelector(`[data-tool="${tool}"]`);
+  if (existing) existing.remove();
+  const card = makeCard(titles[tool], renders[tool](data), toRawText(tool, data));
+  card.setAttribute('data-tool', tool);
+  if (reconResults.querySelector('.recon-empty')) reconResults.innerHTML = '';
+  reconResults.prepend(card);
+}
+
+document.querySelectorAll('.recon-tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => runAndRender(btn.dataset.tool));
+});
+
+reconScanAll.addEventListener('click', async () => {
+  const target = reconTarget.value.trim();
+  if (!target) { reconTarget.focus(); return; }
+  reconResults.innerHTML = '';
+  reconScanAll.textContent = 'Scanning...';
+  reconScanAll.disabled = true;
+  await Promise.all(['dns','ssl','headers','ipgeo','subdomains','whois'].map(t => runAndRender(t)));
+  reconScanAll.textContent = ' Full Recon Scan';
+  reconScanAll.disabled = false;
+});
+
+reconTarget.addEventListener('keydown', e => { if (e.key === 'Enter') reconScanAll.click(); });
+
 </script>
 </body>
 </html>
